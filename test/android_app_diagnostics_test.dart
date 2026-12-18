@@ -1,35 +1,31 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:wsa_pacman/utils/android_app_diagnostics.dart';
-
 void main() {
   group('Installed Android app package list parsing', () {
     test('returns unique, sorted third-party package names', () {
       final packages = parseInstalledAndroidPackages(
-        'package:org.example.zeta\\n'
-        'package:com.example.alpha\\n'
-        'package:org.example.zeta\\n',
+        'package:org.example.zeta\n'
+        'package:com.example.alpha\n'
+        'package:org.example.zeta\n',
       );
       expect(packages, ['com.example.alpha', 'org.example.zeta']);
     });
 
     test('ignores headers, malformed entries and shell metacharacters', () {
       final packages = parseInstalledAndroidPackages(
-        'Packages:\\n'
-        'package:com.example.safe\\n'
-        'package:com.example;reboot\\n'
-        'package:com.example && id\\n'
-        'package:com\\n'
-        'not-a-package:org.example.other\\n',
+        'Packages:\n'
+        'package:com.example.safe\n'
+        'package:com.example;reboot\n'
+        'package:com.example && id\n'
+        'package:com\n'
+        'not-a-package:org.example.other\n',
       );
       expect(packages, ['com.example.safe']);
     });
 
     test('returns an empty list when no user-installed packages are present', () {
       expect(parseInstalledAndroidPackages(''), isEmpty);
-      expect(parseInstalledAndroidPackages('Packages:\\n'), isEmpty);
+      expect(parseInstalledAndroidPackages('Packages:\n'), isEmpty);
     });
   });
-
 
   group('Android app diagnostic sanitisation', () {
     test('redacts credentials, URL query values and email addresses', () {
