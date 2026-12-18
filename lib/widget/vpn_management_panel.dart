@@ -7,10 +7,6 @@ import 'package:wsa_pacman/utils/wsa_utils.dart';
 import 'fluent_card.dart';
 
 /// Provider-neutral WSA VPN management.
-///
-/// PacMan discovers Android packages declaring VpnService and launches their
-/// own UI. It does not create tunnels, handle credentials, grant consent, or
-/// infer a connected state from incomplete system diagnostics.
 class VpnManagementPanel extends StatefulWidget {
   const VpnManagementPanel({
     Key? key,
@@ -29,7 +25,7 @@ class VpnManagementPanel extends StatefulWidget {
 
 class _VpnManagementPanelState extends State<VpnManagementPanel> {
   bool _isSearching = false;
-  bool _isCapturing = false;
+  String? _diagnosingPackage;
   bool _hasSearched = false;
   List<VpnProvider> _providers = const [];
   String? _error;
@@ -42,7 +38,6 @@ class _VpnManagementPanelState extends State<VpnManagementPanel> {
       _error = null;
       _notice = null;
     });
-
     try {
       final providers = await WSAUtils.discoverVpnApps(
         ipAddress: widget.ipAddress,
@@ -64,31 +59,29 @@ class _VpnManagementPanelState extends State<VpnManagementPanel> {
     }
   }
 
-  Future<void> _captureMystNodesReport() async {
-    if (!widget.isConnected || _isCapturing) return;
+  Future<void> _captureAndroidAppReport(String packageName) async {
+    if (!widget.isConnected || _diagnosingPackage != null) return;
     setState(() {
-      _isCapturing = true;
+      _diagnosingPackage = packageName;
       _error = null;
     });
-
     try {
-      final report = await WSAUtils.captureMystNodesDiagnostic(
+      final report = await WSAUtils.captureAndroidAppDiagnostic(
         ipAddress: widget.ipAddress,
         port: widget.port,
+        packageName: packageName,
       );
       if (!mounted) return;
       final lang = AppLocalizations.of(context)!;
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => ContentDialog(
-          title: Text(lang.wsa_mystnodes_diagnostic_title),
+          title: Text(lang.wsa_android_app_diagnostic_title(packageName)),
           content: SizedBox(
             width: 660,
             height: 430,
             child: Scrollbar(
-              child: SingleChildScrollView(
-                child: Text(report),
-              ),
+              child: SingleChildScrollView(child: SelectableText(report)),
             ),
           ),
           actions: [
@@ -96,11 +89,11 @@ class _VpnManagementPanelState extends State<VpnManagementPanel> {
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: report));
               },
-              child: Text(lang.wsa_mystnodes_copy_report),
+              child: Text(lang.wsa_android_app_diagnostic_copy),
             ),
             Button(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(lang.wsa_mystnodes_close_report),
+              child: Text(lang.wsa_android_app_diagnostic_close),
             ),
           ],
         ),
@@ -108,14 +101,10 @@ class _VpnManagementPanelState extends State<VpnManagementPanel> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = AppLocalizations.of(context)!.wsa_mystnodes_capture_failed;
+        _error = AppLocalizations.of(context)!.wsa_android_app_diagnostic_failed;
       });
     } finally {
-      if (mounted) {
-        setState(() {
-          _isCapturing = false;
-        });
-      }
+      if (mounted) setState(() => _diagnosingPackage = null);
     }
   }
 
@@ -178,14 +167,10 @@ class _VpnManagementPanelState extends State<VpnManagementPanel> {
   Widget build(BuildContext context) {
     final lang = AppLocalizations.of(context)!;
     final theme = FluentTheme.of(context);
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          lang.wsa_vpn_apps_header,
-          style: theme.typography.bodyLarge,
-        ),
+        Text(lang.wsa_vpn_apps_header, style: theme.typography.bodyLarge),
         const SizedBox(height: 6),
         Text(lang.wsa_vpn_apps_description),
         const SizedBox(height: 12),
@@ -193,14 +178,8 @@ class _VpnManagementPanelState extends State<VpnManagementPanel> {
           children: [
             Expanded(
               child: Button(
-                onPressed: widget.isConnected && !_isSearching
-                    ? _findVpnApps
-                    : null,
-                child: Text(
-                  _isSearching
-                      ? lang.wsa_vpn_searching
-                      : lang.wsa_vpn_find_apps,
-                ),
+                onPressed: widget.isConnected && !_isSearching ? _findVpnApps : null,
+                child: Text(_isSearching ? lang.wsa_vpn_searching : lang.wsa_vpn_find_apps),
               ),
             ),
             const SizedBox(width: 8),
@@ -210,29 +189,13 @@ class _VpnManagementPanelState extends State<VpnManagementPanel> {
             ),
           ],
         ),
-        const SizedBox(height: 8),
-        Button(
-          onPressed: widget.isConnected && !_isCapturing
-              ? _captureMystNodesReport
-              : null,
-          child: Text(
-            _isCapturing
-                ? lang.wsa_mystnodes_capturing
-                : lang.wsa_mystnodes_capture_report,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(lang.wsa_mystnodes_capture_hint),
         if (!widget.isConnected) ...[
           const SizedBox(height: 10),
           Text(lang.wsa_vpn_connect_first),
         ],
         if (_error != null) ...[
           const SizedBox(height: 10),
-          Text(
-            _error!,
-            style: TextStyle(color: theme.accentColor),
-          ),
+          Text(_error!, style: TextStyle(color: theme.accentColor)),
         ],
         if (_notice != null) ...[
           const SizedBox(height: 10),
@@ -242,17 +205,34 @@ class _VpnManagementPanelState extends State<VpnManagementPanel> {
           const SizedBox(height: 10),
           Text(lang.wsa_vpn_no_apps),
         ],
+        if (_providers.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Text(lang.wsa_android_app_diagnostic_hint),
+        ],
         for (final provider in _providers) ...[
           const SizedBox(height: 6),
-          FluentCard(
-            leading: const Icon(Mdi.vpn, size: 23),
-            content: Text(provider.packageName),
-            isButton: true,
-            onPressed: widget.isConnected
-                ? () {
-                    _openProvider(provider);
-                  }
-                : null,
+          Row(
+            children: [
+              Expanded(
+                child: FluentCard(
+                  leading: const Icon(Mdi.vpn, size: 23),
+                  content: Text(provider.packageName),
+                  isButton: true,
+                  onPressed: widget.isConnected ? () => _openProvider(provider) : null,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Button(
+                onPressed: widget.isConnected && _diagnosingPackage == null
+                    ? () => _captureAndroidAppReport(provider.packageName)
+                    : null,
+                child: Text(
+                  _diagnosingPackage == provider.packageName
+                      ? lang.wsa_android_app_diagnostic_running
+                      : lang.wsa_android_app_diagnose,
+                ),
+              ),
+            ],
           ),
         ],
         const SizedBox(height: 8),
