@@ -1,13 +1,12 @@
-# MystNodes compatibility and crash investigation plan for WSA PacMan
+# Compatibility case study: MystNodes on WSA
 
-**Status:** Execution authorised by the user. PacMan build #348 has now inspected the installed MystNodes 5.2.2 base APK from the user's WSA. AAPT2 confirms that none of its four declared services contains the standard VPN action or binding permission. The `no_config_vpn` restriction and earlier VPN-consent AppOps package/UID mismatch remain separate findings with unresolved sources. No WSA setting, Windows network setting or MystNodes app data has been changed.  
-**Chosen application:** MystNodes Android app.  
-**Package identifier supplied for the installed app:** `network.mysterium.provider`.  
-**Scope:** Make this exact MystNodes app operate reliably inside the user's existing Windows Subsystem for Android (WSA) installation, with PacMan assisting diagnosis and launch. No replacement application is in scope.
+**Status:** Historical, provider-specific investigation. PacMan build #348 inspected the installed MystNodes 5.2.2 base APK. AAPT2 found no service with both the standard VPN action and binding permission among its four declared services. The `no_config_vpn` restriction and earlier VPN-consent AppOps package/UID mismatch remain separate findings with unresolved sources. No WSA setting, Windows network setting or MystNodes app data was changed.  
+**Package identifier:** `network.mysterium.provider`.  
+**Purpose:** Preserve evidence from one provider-specific compatibility case. This document is not a universal PacMan feature requirement, and unresolved MystNodes behaviour is not a blocker for the general-purpose release.
 
 ## 1. User-reported problem (baseline facts)
 
-The user has explicitly confirmed that MystNodes is the final application they intend to use. Do not recommend or substitute a different Mysterium app or another VPN/node product.
+This case study records one historical user-reported app issue. Do not let its package-specific assumptions, diagnostics or acceptance criteria become requirements for the general-purpose PacMan product.
 
 Observed behaviour reported by the user:
 
@@ -163,7 +162,7 @@ No vendor-signed MystNodes update has been identified that is proven to fix this
 
 ### Goal
 
-Identify why MystNodes exits after the user acknowledges its VPN-permission message, determine whether its Android VPN service and permission hand-off are compatible with this WSA image, and make the smallest safe, supportable correction. PacMan should then be able to recognise and launch the selected MystNodes package reliably where Android exposes it.
+Record the observed MystNodes compatibility issue, the evidence collected and the unresolved vendor/WSA questions. The general PacMan feature remains provider-neutral and must not contain MystNodes-specific branches.
 
 ### Explicitly in scope
 
@@ -283,6 +282,6 @@ Do not mark the work complete based on a code build alone. Test the exact MystNo
 
 ## 10. Execution and approval boundary
 
-The user has explicitly authorised execution by saying **"let's go"**. PacMan's diagnostic report is local and on-demand. The second-stage report has now identified the user restriction state and the AppOps UID/package mismatch in the Android VPN consent path.
+The original read-only diagnostic work was authorised and completed. This case study is retained as historical evidence only; it does not authorise new security-sensitive changes or make MystNodes compatibility a general release gate. Any later AppOps, restriction, APK or WSA/Windows networking change still requires a separate, explicit explanation and approval.
 
 Build #348 has now been installed and the user supplied its read-only report. AAPT2 found four services but no service with the `android.net.VpnService` action or `BIND_VPN_SERVICE` permission. This resolves the installed-package question and confirms that PacMan should not list this APK as a standard Android VPN provider. The next step is vendor confirmation of the expected merged manifest and WSA support, while separately preserving the unresolved WSA restriction and AppOps consent-path findings. Any attempt to remove `no_config_vpn`, alter WSA security/framework files, set a VPN AppOps exception, patch or replace MystNodes, reset app data, or change Windows/WSA networking requires a separate explicit explanation and approval.

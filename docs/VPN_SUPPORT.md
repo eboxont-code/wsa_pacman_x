@@ -2,7 +2,7 @@
 
 ## Goal
 
-Manage Android VPN-capable applications inside Windows Subsystem for Android (WSA) through WSA PacMan. The user has selected MystNodes (`network.mysterium.provider`) as the final app to get working in WSA. Do not substitute another Mysterium application. The provider-neutral discovery feature remains general, but the current compatibility investigation is specifically for MystNodes; see [the MystNodes WSA compatibility plan](MYSTNODES_WSA_COMPATIBILITY_PLAN.md).
+Manage compatible Android VPN applications inside Windows Subsystem for Android (WSA) through WSA PacMan. Discovery, launch and diagnostics are package-driven and contain no provider-specific code.
 
 ## Implemented
 
@@ -45,22 +45,20 @@ This feature controls Android VPN apps and Android app traffic inside WSA only. 
 7. Treat a service declaration as a discovery signal, not a guarantee that every provider feature works under WSA.
 8. Validate package names before embedding them in shell commands.
 
-## MystNodes startup permission behaviour
-
-The selected MystNodes app is `network.mysterium.provider`. Current upstream source calls Android `VpnService.prepare()` on startup. If the VPN activity result is not `RESULT_OK`, MystNodes displays **"VPN connection has to be granted for Myst Nodes to work"**; acknowledging that error calls `finishAndRemoveTask()`. This can explain why the entire app window closes without implying a crash. The installed package version and merged service declaration must still be checked on the user's WSA instance; see [the MystNodes compatibility plan](MYSTNODES_WSA_COMPATIBILITY_PLAN.md).
-
 ## All-Android-app VPN configuration
 
 For a **conventional full-tunnel VPN client**, Android can apply one selected VPN to apps in the WSA Android user. After connecting the provider, users may choose **Always-on VPN** and **Block connections without VPN** if the provider supports and recommends them. Review provider-level split-tunnel or per-app exclusions; PacMan cannot override those routing choices. These controls apply to the WSA Android user only; Windows desktop traffic is outside this VPN.
 
-**MystNodes is the selected bandwidth-sharing node app, not assumed to be a conventional full-tunnel VPN client.** Its VPN permission prompt alone does not establish that Always-on VPN or lockdown is appropriate. Do not recommend either setting for MystNodes unless MystNodes documents that configuration.
+Some Android apps use VPN-related permissions for purposes other than routing all device traffic. A prompt alone does not establish that Always-on VPN or lockdown is appropriate. Follow the selected app's own documentation before changing system-wide Android VPN options.
 
 ## Remaining work and validation
 
 - Verify that the Package Manager query works across supported WSA community images and provide a clear fallback when the command is unavailable.
 - Verify discovered service declarations also have the required `BIND_VPN_SERVICE` permission where Android exposes that metadata safely.
+- Provide package-parameterised Android app diagnostics for discovered apps without provider-specific package names, log filters or report wording.
 - Add provider display names and icons only through a reliable Android metadata source.
 - Test at least two independent VPN implementations on a real WSA installation, including first-use consent, connect, disconnect, WSA restart and provider switching.
+- Test app diagnostics against both a VPN-capable app and an ordinary Android app; verify package filtering, redaction, manifest-inspection uncertainty and temporary-file cleanup.
 - Test WSA networking-mode interactions and record provider-specific compatibility limitations.
 - Verify from WSA that the explicit VPN Settings activity opens inside Android and never launches Windows Settings; verify the Android Settings fallback on images without that activity.
 - Add a Connected/Disconnected/Unknown indicator only after the underlying Android system signal is validated on supported WSA builds. Never infer active tunnel state from a running app or a successful launch command.
