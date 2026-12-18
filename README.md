@@ -108,7 +108,7 @@ The Windows workflow also validates the PowerShell runtime helper and installer 
 - [Repository structure](docs/REPOSITORY_STRUCTURE.md) — what belongs in each directory and which assets are intentionally tracked.
 - [Windows CI guide](docs/CI.md) — workflow triggers, validation steps and build artifact handling.
 - [VPN support](docs/VPN_SUPPORT.md) — provider discovery, Android consent, WSA scope and safety.
-- Android app diagnostics are available beside each discovered VPN app. They collect package metadata, service declarations and relevant recent logs locally; the installed base APK is temporarily copied for AAPT2 manifest inspection and then deleted. Reports are not uploaded and app data is not changed.
+- Android app diagnostics are available beside each discovered VPN provider and in the **Installed Android apps** list on the WSA page. Load user-installed packages, filter by package name and run the same read-only, local Diagnose report for ordinary apps. Reports collect package metadata, service declarations and relevant recent logs; the installed base APK is temporarily copied for AAPT2 manifest inspection and then deleted. Reports are not uploaded and app data is not changed.
 - [Contributing guide](CONTRIBUTING.md) — local checks, branch and pull request standards.
 - [Security policy](SECURITY.md) — how to report a vulnerability privately.
 
