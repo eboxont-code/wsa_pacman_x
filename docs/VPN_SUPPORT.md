@@ -52,6 +52,10 @@ For a **conventional full-tunnel VPN client**, Android can apply one selected VP
 
 Some Android apps use VPN-related permissions for purposes other than routing all device traffic. A prompt alone does not establish that Always-on VPN or lockdown is appropriate. Follow the selected app's own documentation before changing system-wide Android VPN options.
 
+## General Android app diagnostics
+
+The WSA page also provides an **Installed Android apps** list populated from Android's third-party package list. It supports package-name filtering and runs the same package-parameterised Diagnose report used for VPN providers. System packages remain accessible through Android's **Manage Applications** screen. The diagnostics are read-only and local; this list does not infer VPN capability from app names or permissions.
+
 ## Remaining work and validation
 
 - Verify that the Package Manager query works across supported WSA community images and provide a clear fallback when the command is unavailable.
