@@ -16,6 +16,19 @@ class AndroidAppDiagnosticCommandResult {
   final String stderr;
 }
 
+/// Parses the output of `pm list packages -3` into a safe, unique and
+/// deterministic list of user-installed Android package names.
+List<String> parseInstalledAndroidPackages(String output) {
+  final packages = <String>{};
+  for (final rawLine in output.split(RegExp(r'\\r?\\n'))) {
+    final line = rawLine.trim();
+    if (!line.startsWith('package:')) continue;
+    final packageName = line.substring('package:'.length).trim();
+    if (isSafeAndroidPackageName(packageName)) packages.add(packageName);
+  }
+  return packages.toList()..sort();
+}
+
 String sanitizeAndroidDiagnosticText(String value) {
   final result = <String>[];
   final sensitiveLine = RegExp(
