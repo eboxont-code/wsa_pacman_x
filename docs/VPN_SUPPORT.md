@@ -12,6 +12,7 @@ Manage compatible Android VPN applications inside Windows Subsystem for Android 
 - Launch a selected provider's Android launcher activity through the existing ADB connection.
 - Leave provider login, configuration, first-use consent, connect/disconnect controls and tunnel lifecycle inside the provider app and Android.
 - Display discovery and launch failures without representing an app launch as proof that a VPN is connected.
+- Capture a sanitised, read-only diagnostic report for a selected discovered VPN app. The package name is validated; package metadata, service declarations, app exit history and relevant logs are captured locally. A temporary copy of the installed base APK is used for AAPT2 manifest inspection and deleted afterwards.
 
 The discovery command is:
 
@@ -55,7 +56,7 @@ Some Android apps use VPN-related permissions for purposes other than routing al
 
 - Verify that the Package Manager query works across supported WSA community images and provide a clear fallback when the command is unavailable.
 - Verify discovered service declarations also have the required `BIND_VPN_SERVICE` permission where Android exposes that metadata safely.
-- Provide package-parameterised Android app diagnostics for discovered apps without provider-specific package names, log filters or report wording.
+
 - Add provider display names and icons only through a reliable Android metadata source.
 - Test at least two independent VPN implementations on a real WSA installation, including first-use consent, connect, disconnect, WSA restart and provider switching.
 - Test app diagnostics against both a VPN-capable app and an ordinary Android app; verify package filtering, redaction, manifest-inspection uncertainty and temporary-file cleanup.
