@@ -17,7 +17,7 @@ This file is the single project task register. Keep it concise, current and evid
 - [x] **Provider-neutral VPN discovery and launch.** Query Android Package Manager for the standard `android.net.VpnService` action, list discovered packages, launch their own Android UI and open Android VPN settings without provider-specific code.
 - [x] **Package-parameterised app diagnostics.** Capture Android/ABI details, installed package metadata, service declarations, the base APK manifest, VPN-service discovery and package-filtered process logs. Reports are read-only, local, sanitised and bounded; temporary APK copies are cleaned up.
 - [ ] Validate the diagnostic action with at least two independent VPN providers on the user's WSA installation. Confirm package filtering, base/split APK limitations, redaction and temporary-file cleanup.
-- [ ] Consider exposing package-parameterised diagnostics from the general installed-app list so ordinary Android apps can also be inspected without first appearing in VPN-service discovery.
+- [ ] Add a PacMan installed-app view for user-installed Android packages, with the same package-parameterised Diagnose action used by VPN providers. Keep system packages accessible through Android Manage Applications.
 - [ ] Test at least two independent Android VPN implementations on real WSA: discovery, first-use consent, connect/disconnect, WSA restart and provider switching.
 - [ ] Distinguish query unsupported, query failed, no matching service and service found. Never infer that an app is a VPN provider from its name or a permission prompt.
 - [ ] Verify provider-specific split tunnelling and Android Always-on/lockdown guidance without recommending the same configuration for every app.
