@@ -213,5 +213,42 @@
     "@wsa_android_app_diagnostic_failed": {
         "description": "Shown when Android app diagnostics cannot be captured"
     },
-    "wsa_android_app_diagnostic_failed": "Could not collect Android app diagnostics. Check the WSA connection and try again."
+    "wsa_android_app_diagnostic_failed": "Could not collect Android app diagnostics. Check the WSA connection and try again.",
+
+    "@wsa_installed_apps_header": {
+        "description": "Heading for the PacMan installed Android apps diagnostics list"
+    },
+    "wsa_installed_apps_header": "Installed Android apps",
+    "@wsa_installed_apps_description": {
+        "description": "Explains that the list shows user-installed Android packages and keeps system packages out"
+    },
+    "wsa_installed_apps_description": "Browse user-installed apps in WSA and run local, read-only diagnostics for any package. System packages remain available through Manage Applications.",
+    "@wsa_installed_apps_load": {
+        "description": "Button to load the installed Android apps list"
+    },
+    "wsa_installed_apps_load": "Load apps",
+    "@wsa_installed_apps_refresh": {
+        "description": "Button to refresh the installed Android apps list"
+    },
+    "wsa_installed_apps_refresh": "Refresh apps",
+    "@wsa_installed_apps_loading": {
+        "description": "Button label while the installed Android apps list is loading"
+    },
+    "wsa_installed_apps_loading": "Loading apps...",
+    "@wsa_installed_apps_empty": {
+        "description": "Shown when no user-installed Android apps are found"
+    },
+    "wsa_installed_apps_empty": "No user-installed Android apps were found.",
+    "@wsa_installed_apps_failed": {
+        "description": "Shown when the installed Android apps list could not be loaded"
+    },
+    "wsa_installed_apps_failed": "Could not list installed Android apps. Check the WSA connection and try again.",
+    "@wsa_installed_apps_filter": {
+        "description": "Placeholder for filtering the installed Android apps list by package name"
+    },
+    "wsa_installed_apps_filter": "Filter by package name",
+    "@wsa_installed_apps_filter_empty": {
+        "description": "Shown when no app matches the package-name filter"
+    },
+    "wsa_installed_apps_filter_empty": "No apps match this package filter."
 }
