@@ -20,7 +20,7 @@ class AndroidAppDiagnosticCommandResult {
 /// deterministic list of user-installed Android package names.
 List<String> parseInstalledAndroidPackages(String output) {
   final packages = <String>{};
-  for (final rawLine in output.split(RegExp(r'\\r?\\n'))) {
+  for (final rawLine in output.split(RegExp(r'\r?\n'))) {
     final line = rawLine.trim();
     if (!line.startsWith('package:')) continue;
     final packageName = line.substring('package:'.length).trim();
