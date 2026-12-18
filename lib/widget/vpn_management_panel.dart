@@ -73,30 +73,12 @@ class _VpnManagementPanelState extends State<VpnManagementPanel> {
       );
       if (!mounted) return;
       final lang = AppLocalizations.of(context)!;
-      await showDialog<void>(
+      await showAndroidAppDiagnosticDialog(
         context: context,
-        builder: (dialogContext) => ContentDialog(
-          title: Text(lang.wsa_android_app_diagnostic_title(packageName)),
-          content: SizedBox(
-            width: 660,
-            height: 430,
-            child: Scrollbar(
-              child: SingleChildScrollView(child: SelectableText(report)),
-            ),
-          ),
-          actions: [
-            Button(
-              onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: report));
-              },
-              child: Text(lang.wsa_android_app_diagnostic_copy),
-            ),
-            Button(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(lang.wsa_android_app_diagnostic_close),
-            ),
-          ],
-        ),
+        title: lang.wsa_android_app_diagnostic_title(packageName),
+        copyLabel: lang.wsa_android_app_diagnostic_copy,
+        closeLabel: lang.wsa_android_app_diagnostic_close,
+        report: report,
       );
     } catch (_) {
       if (!mounted) return;
