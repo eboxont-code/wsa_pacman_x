@@ -66,6 +66,31 @@ class WSAUtils {
     return providers;
   }
 
+  /// Lists user-installed Android apps for the general app diagnostics view.
+  ///
+  /// System packages are excluded; the Android Manage Applications activity
+  /// remains available for browsing/managing the full system package set.
+  static Future<List<String>> listInstalledAndroidApps({
+    required String ipAddress,
+    required int port,
+  }) async {
+    final result = await ADBUtils.shellToAddress(
+      ipAddress,
+      port,
+      'pm list packages -3',
+    );
+    if (result.exitCode != 0) {
+      final output = [
+        result.stderr?.toString() ?? '',
+        result.stdout?.toString() ?? '',
+      ].where((value) => value.trim().isNotEmpty).join(' ').trim();
+      throw StateError(output.isEmpty
+          ? 'Android Package Manager could not list installed apps (exit code ${result.exitCode}).'
+          : output);
+    }
+    return parseInstalledAndroidPackages(result.stdout?.toString() ?? '');
+  }
+
   /// Captures read-only diagnostics for any installed Android package.
   ///
   /// The package name is validated before it is used in shell commands. The
