@@ -9,6 +9,7 @@ import 'package:wsa_pacman/widget/fluent_card.dart';
 import 'package:wsa_pacman/widget/fluent_info_bar.dart';
 import 'package:wsa_pacman/widget/smooth_list_view.dart';
 import 'package:wsa_pacman/widget/vpn_management_panel.dart';
+import 'package:wsa_pacman/widget/installed_android_apps_panel.dart';
 import '../main.dart';
 import '../global_state.dart';
 
@@ -132,6 +133,13 @@ class _ScreenWSAState extends State<ScreenWSA> {
                 connectionStatus.isPoweredOn ? () => WSAUtils.launchSettings() : null : 
                 () => ADBUtils.shellToAddress(GState.ipAddress.of(context), GState.androidPort.of(context), 
                   r'am start com.android.settings/.Settings'),
+          ),
+          smallSpacer,
+          InstalledAndroidAppsPanel(
+            key: ValueKey('apps:${GState.ipAddress.of(context)}:${GState.androidPort.of(context)}'),
+            isConnected: connectionStatus.isConnected,
+            ipAddress: GState.ipAddress.of(context),
+            port: GState.androidPort.of(context),
           ),
           smallSpacer,
           VpnManagementPanel(

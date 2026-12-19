@@ -67,7 +67,7 @@ Use **Open Android VPN settings** to open the VPN page inside Android in WSA. Pa
 2. Follow that provider's instructions for **Always-on VPN** and **Block connections without VPN** (lockdown), if supported and appropriate.
 3. Check the provider's split-tunnel or per-app exclusions. PacMan cannot override provider routing choices.
 
-**MystNodes is being investigated as a bandwidth-sharing node, not assumed to be a conventional full-tunnel VPN client.** Its VPN permission prompt alone does not establish that Always-on VPN or lockdown is appropriate. Do not enable those options for MystNodes unless MystNodes explicitly documents that configuration.
+Some Android apps use VPN-related permissions for purposes other than routing all device traffic. A permission prompt alone does not establish that Always-on VPN or lockdown is appropriate; follow the selected app's documentation.
 
 Android permits one active VPN service per Android user/profile. Each provider owns its account, server choices, protocol, configuration and tunnel. PacMan does not provide a VPN service, collect VPN credentials or claim a tunnel is connected just because an app was launched. Android's VPN service applies to the WSA Android user and its apps only — it does **not** route Windows desktop applications through the tunnel.
 
@@ -108,8 +108,7 @@ The Windows workflow also validates the PowerShell runtime helper and installer 
 - [Repository structure](docs/REPOSITORY_STRUCTURE.md) — what belongs in each directory and which assets are intentionally tracked.
 - [Windows CI guide](docs/CI.md) — workflow triggers, validation steps and build artifact handling.
 - [VPN support](docs/VPN_SUPPORT.md) — provider discovery, Android consent, WSA scope and safety.
-- [MystNodes WSA compatibility plan](docs/MYSTNODES_WSA_COMPATIBILITY_PLAN.md) — investigation plan for the selected MystNodes app's VPN permission hand-off and app exit.
-- PacMan's **Capture MystNodes diagnostic** report gathers Android package/service details, policy context, and recent filtered logs locally. It can also inspect the installed MystNodes base APK manifest with bundled AAPT2 using a temporary local copy that is deleted after inspection; nothing is uploaded and MystNodes app data is not changed.
+- Android app diagnostics are available beside each discovered VPN provider and in the **Installed Android apps** list on the WSA page. Load user-installed packages, filter by package name and run the same read-only, local Diagnose report for ordinary apps. Reports collect package metadata, service declarations and relevant recent logs; the installed base APK is temporarily copied for AAPT2 manifest inspection and then deleted. Reports are not uploaded and app data is not changed.
 - [Contributing guide](CONTRIBUTING.md) — local checks, branch and pull request standards.
 - [Security policy](SECURITY.md) — how to report a vulnerability privately.
 
