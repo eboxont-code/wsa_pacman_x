@@ -1,3 +1,6 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:wsa_pacman/utils/android_app_diagnostics.dart';
+
 void main() {
   group('Installed Android app package list parsing', () {
     test('returns unique, sorted third-party package names', () {
