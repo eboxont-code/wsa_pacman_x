@@ -4,6 +4,7 @@ import 'package:mdi/mdi.dart';
 import 'package:wsa_pacman/global_state.dart';
 import 'package:wsa_pacman/utils/vpn_support.dart';
 import 'package:wsa_pacman/utils/wsa_utils.dart';
+import 'android_app_diagnostic_dialog.dart';
 import 'fluent_card.dart';
 
 /// Provider-neutral WSA VPN management.
