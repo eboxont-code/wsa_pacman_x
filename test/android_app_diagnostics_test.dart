@@ -289,6 +289,25 @@ void main() {
       expect(assessment, contains('could not be inspected conclusively'));
       expect(assessment, isNot(contains('No single service')));
     });
+    test('reports when base manifest and device-wide discovery both lack the target VPN service', () {
+      final assessment = buildAndroidAppDiagnosticAssessment([
+        const AndroidAppDiagnosticCommandResult(
+          label: 'Installed app base APK manifest service declarations (AAPT2)',
+          exitCode: 0,
+          stdout: 'AAPT2 successfully parsed the installed base APK AndroidManifest.xml.\\n'
+              'Declared Android service elements: 4.\\n'
+              'A single service contains both required VPN declarations: no.\\n',
+        ),
+        const AndroidAppDiagnosticCommandResult(
+          label: 'Device-wide Android VPN service query (supported Package Manager syntax)',
+          exitCode: 0,
+          stdout: 'com.security.xvpn.z35kb/.vpn.XvpnService\\n',
+        ),
+      ]);
+      expect(assessment, contains('did not list a VPN service component for network.mysterium.provider'));
+      expect(assessment, contains('does not currently discover this installed package as a standard VPN provider'));
+    });
+
     test('distinguishes normal package UIDs from an AppOps consent-path failure', () {
       final assessment = buildAndroidVpnConsentHealthAssessment(
         const [
@@ -336,6 +355,7 @@ void main() {
       expect(assessment, contains('different UIDs. That is normal'));
       expect(assessment, contains('CONTROL_VPN grant: granted'));
       expect(assessment, contains('AppOps identity failure'));
+      expect(assessment, contains('OVERALL VPN CONSENT STATUS: BLOCKED'));
       expect(assessment, contains('logged caller UID matches com.android.vpndialogs'));
       expect(assessment, contains('does not yet identify which framework'));
       expect(assessment, contains('does not approve consent'));
@@ -366,6 +386,9 @@ void main() {
       expect(assessment, contains('no_config_vpn'));
       expect(assessment, contains('its source still needs attribution'));
       expect(assessment, contains('CONTROL_VPN grant: DENIED'));
+      expect(assessment, contains('OVERALL VPN CONSENT STATUS: BLOCKED'));
+      expect(assessment, contains('ConfirmDialog checks DISALLOW_CONFIG_VPN and exits'));
+      expect(assessment, contains('does not identify who or what set the restriction'));
     });
 
     test('returns no consent assessment when no VPN infrastructure checks ran', () {
