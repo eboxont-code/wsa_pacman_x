@@ -324,10 +324,6 @@ String buildAndroidVpnConsentHealthAssessment(
   final appOpsCommand = _findAndroidDiagnosticCommand(commands, appOpsLabel);
   final controlCommand = _findAndroidDiagnosticCommand(commands, controlVpnLabel);
   final logCommand = _findAndroidDiagnosticCommand(commands, logLabel);
-  final serviceQueryCommand = _findAndroidDiagnosticCommand(
-    commands,
-    'Device-wide Android VPN service query (supported Package Manager syntax)',
-  );
   final vpnDumpCommand = _findAndroidDiagnosticCommand(commands, 'Android VPN manager state (read-only)');
 
   // The package-specific checks are added only when Android discovers this
@@ -552,7 +548,7 @@ String buildAndroidAppDiagnosticAssessment(List<AndroidAppDiagnosticCommandResul
   var packageDiscoveryFinding = '';
   if (serviceQuery != null && serviceQuery.exitCode == 0) {
     final discoveredForPackage = serviceQuery.stdout
-        .split(RegExp(r'\\r?\\n'))
+        .split(RegExp(r'\r?\n'))
         .map((line) => line.trim())
         .any((line) => line.startsWith('$packageName/'));
     packageDiscoveryFinding = discoveredForPackage
