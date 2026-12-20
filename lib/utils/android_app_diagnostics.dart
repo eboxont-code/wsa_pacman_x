@@ -408,11 +408,11 @@ String buildAndroidVpnConsentHealthAssessment(
 
   final logOutput = logCommand?.stdout ?? '';
   final appOpsIdentityFailure = RegExp(
-    r'Bad call made by uid|does not belong to uid|Specified package .* under uid',
+    r'Bad call made by uid|does not belong to (?:caller )?uid|Specified package .* under uid',
     caseSensitive: false,
   ).hasMatch(logOutput);
   if (appOpsIdentityFailure) {
-    final callerMatch = RegExp(r'Bad call made by uid\s+(\d+)', caseSensitive: false)
+    final callerMatch = RegExp(r'(?:Bad call made by uid|does not belong to (?:caller )?uid|Specified package .+? under uid)\s+(\d+)', caseSensitive: false)
         .firstMatch(logOutput);
     final callerUid = callerMatch == null ? null : int.tryParse(callerMatch.group(1)!);
     lines.add(
