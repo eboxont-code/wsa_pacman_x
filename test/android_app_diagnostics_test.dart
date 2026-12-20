@@ -290,7 +290,8 @@ void main() {
       expect(assessment, isNot(contains('No single service')));
     });
     test('reports when base manifest and device-wide discovery both lack the target VPN service', () {
-      final assessment = buildAndroidAppDiagnosticAssessment([
+      final assessment = buildAndroidAppDiagnosticAssessment(
+        [
         const AndroidAppDiagnosticCommandResult(
           label: 'Installed app base APK manifest service declarations (AAPT2)',
           exitCode: 0,
@@ -303,7 +304,9 @@ void main() {
           exitCode: 0,
           stdout: 'com.security.xvpn.z35kb/.vpn.XvpnService\\n',
         ),
-      ]);
+      ],
+        packageName: 'network.mysterium.provider',
+      );
       expect(assessment, contains('did not list a VPN service component for network.mysterium.provider'));
       expect(assessment, contains('does not currently discover this installed package as a standard VPN provider'));
     });
