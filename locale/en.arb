@@ -16,7 +16,7 @@
     "btn_dev_settings": "Open WSA developer settings",
     "btn_open_wsa_settings": "Open WSA developer settings",
     "btn_retry_connection": "Retry connection",
-    "offline_developer_mode_help": "Two separate settings must be enabled:\\n1. In WSA Settings > Advanced settings, turn Developer mode on.\\n2. Open the Android Settings app inside WSA (not Windows Settings) > System > Developer options, then turn USB debugging on.\\n3. Return here and press Retry connection. When Android shows the USB debugging authorization prompt, allow this computer. Choose Always allow only if this is your trusted PC.\\n\\nPacMan will not silently change these security settings. If both are already enabled, compare the IP address and port shown in WSA Settings with the endpoint in the ADB error; it may have changed.",
+    "offline_developer_mode_help": "Two separate settings must be enabled:\n1. In WSA Settings > Advanced settings, turn Developer mode on.\n2. Open the Android Settings app inside WSA (not Windows Settings) > System > Developer options, then turn USB debugging on.\n3. Return here and press Retry connection. When Android shows the USB debugging authorization prompt, allow this computer. Choose Always allow only if this is your trusted PC.\n\nPacMan will not silently change these security settings. If both are already enabled, compare the IP address and port shown in WSA Settings with the endpoint in the ADB error; it may have changed.",
     "btn_switch_on": "On",
     "btn_switch_off": "Off",
     "@status_subtext_winver_10": {

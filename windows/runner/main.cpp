@@ -69,7 +69,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     }
     if (manager_instance_mutex == nullptr) {
       ::OutputDebugStringW(
-          L"WSA PacMan: could not create the single-instance mutex.\\n");
+          L"WSA PacMan: could not create the single-instance mutex.\n");
     }
   }
 

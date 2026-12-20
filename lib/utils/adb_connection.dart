@@ -60,7 +60,7 @@ String describeAdbConnectFailure({
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
   if (RegExp(
-    r'(actively refused|connection refused|\\b10061\\b)',
+    r'(actively refused|connection refused|10061)',
     caseSensitive: false,
   ).hasMatch(details)) {
     return 'The WSA ADB endpoint $endpoint refused the connection (Windows error 10061). '
