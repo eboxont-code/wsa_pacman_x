@@ -424,7 +424,7 @@ String buildAndroidVpnConsentHealthAssessment(
   final targetIdentityFailureLines = logOutput
       .split(RegExp(r'\r?\n'))
       .where((line) =>
-          line.contains(packageName) &&
+          line.contains('"$packageName"') &&
           RegExp(
             r'Bad call made by uid|does not belong to (?:caller )?uid|Specified package .* under uid',
             caseSensitive: false,
