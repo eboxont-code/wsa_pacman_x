@@ -30,6 +30,25 @@ void main() {
     });
   });
 
+  group('Android package UID parsing', () {
+    test('extracts one explicit UID from Package Manager output', () {
+      expect(
+        extractAndroidPackageUid('package:com.example.vpn uid:10071'),
+        10071,
+      );
+      expect(extractAndroidPackageUid('package:com.example.vpn'), isNull);
+    });
+
+    test('does not guess when output contains multiple UIDs', () {
+      expect(
+        extractAndroidPackageUid(
+          'package:com.example.vpn uid:10071\npackage:com.example.other uid:10072',
+        ),
+        isNull,
+      );
+    });
+  });
+
   group('Android app diagnostic sanitisation', () {
     test('redacts credentials, URL query values and email addresses', () {
       final safe = sanitizeAndroidDiagnosticText(
@@ -206,6 +225,116 @@ void main() {
       ]);
       expect(assessment, contains('could not be inspected conclusively'));
       expect(assessment, isNot(contains('No single service')));
+    });
+    test('distinguishes normal package UIDs from an AppOps consent-path failure', () {
+      final assessment = buildAndroidVpnConsentHealthAssessment(
+        const [
+          AndroidAppDiagnosticCommandResult(
+            label: 'Installed app package UID (read-only)',
+            exitCode: 0,
+            stdout: 'package:com.example.vpn uid:10071',
+          ),
+          AndroidAppDiagnosticCommandResult(
+            label: 'Android VPN consent package UID (read-only)',
+            exitCode: 0,
+            stdout: 'package:com.android.vpndialogs uid:10026',
+          ),
+          AndroidAppDiagnosticCommandResult(
+            label: 'Android VPN consent CONTROL_VPN permission (read-only)',
+            exitCode: 0,
+            stdout: 'granted',
+          ),
+          AndroidAppDiagnosticCommandResult(
+            label: 'Provider ACTIVATE_VPN AppOp state (read-only)',
+            exitCode: 0,
+            stdout: 'ACTIVATE_VPN: ignore',
+          ),
+          AndroidAppDiagnosticCommandResult(
+            label: 'Android user VPN configuration restrictions (read-only)',
+            exitCode: 0,
+            stdout: 'No restrictions present',
+          ),
+          AndroidAppDiagnosticCommandResult(
+            label: 'Recent package, VPN consent and AppOps logs (filtered)',
+            exitCode: 0,
+            stdout: 'E/AppOps: Bad call made by uid 10026. Package "com.example.vpn" does not belong to uid 10026.',
+          ),
+          AndroidAppDiagnosticCommandResult(
+            label: 'Android VPN manager state (read-only)',
+            exitCode: 0,
+            stdout: 'VPNs:\\n  0: null',
+          ),
+        ],
+        packageName: 'com.example.vpn',
+      );
+
+      expect(assessment, contains('Provider package UID: 10071'));
+      expect(assessment, contains('Android VPN consent package UID: 10026'));
+      expect(assessment, contains('different UIDs. That is normal'));
+      expect(assessment, contains('CONTROL_VPN grant: granted'));
+      expect(assessment, contains('AppOps identity failure'));
+      expect(assessment, contains('logged caller UID matches com.android.vpndialogs'));
+      expect(assessment, contains('does not yet identify which framework'));
+      expect(assessment, contains('does not approve consent'));
+    });
+
+    test('flags no_config_vpn without claiming to know its source', () {
+      final assessment = buildAndroidVpnConsentHealthAssessment(
+        const [
+          AndroidAppDiagnosticCommandResult(
+            label: 'Android VPN consent package UID (read-only)',
+            exitCode: 0,
+            stdout: 'package:com.android.vpndialogs uid:10026',
+          ),
+          AndroidAppDiagnosticCommandResult(
+            label: 'Android user VPN configuration restrictions (read-only)',
+            exitCode: 0,
+            stdout: 'Base restrictions:\\n  no_config_vpn',
+          ),
+          AndroidAppDiagnosticCommandResult(
+            label: 'Android VPN consent CONTROL_VPN permission (read-only)',
+            exitCode: 0,
+            stdout: 'denied',
+          ),
+        ],
+        packageName: 'com.example.vpn',
+      );
+
+      expect(assessment, contains('no_config_vpn'));
+      expect(assessment, contains('its source still needs attribution'));
+      expect(assessment, contains('CONTROL_VPN grant: DENIED'));
+    });
+
+    test('returns no consent assessment when no VPN infrastructure checks ran', () {
+      expect(
+        buildAndroidVpnConsentHealthAssessment(
+          const [],
+          packageName: 'org.example.ordinary',
+        ),
+        isEmpty,
+      );
+    });
+
+    test('includes a VPN consent assessment when its evidence is available', () {
+      final report = buildAndroidAppDiagnosticReport(
+        capturedAt: DateTime.utc(2026, 12, 20),
+        packageName: 'com.example.vpn',
+        commands: const [
+          AndroidAppDiagnosticCommandResult(
+            label: 'Android VPN consent package UID (read-only)',
+            exitCode: 0,
+            stdout: 'package:com.android.vpndialogs uid:10026',
+          ),
+          AndroidAppDiagnosticCommandResult(
+            label: 'Android user VPN configuration restrictions (read-only)',
+            exitCode: 0,
+            stdout: 'no_config_vpn',
+          ),
+        ],
+      );
+
+      expect(report, contains('VPN consent health check (read-only)'));
+      expect(report, contains('no_config_vpn'));
     });
     test('includes target package and states that logs were not cleared', () {
       final report = buildAndroidAppDiagnosticReport(
