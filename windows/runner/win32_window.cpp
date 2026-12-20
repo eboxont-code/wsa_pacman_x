@@ -419,6 +419,12 @@ Win32Window::MessageHandler(HWND hwnd,
                             UINT const message,
                             WPARAM const wparam,
                             LPARAM const lparam) noexcept {
+  if (message == kActivateExistingManagerMessage && close_to_tray_ &&
+      !exit_requested_) {
+    ShowFromTray();
+    return 0;
+  }
+
   if (update_shutdown_message_ != 0 && message == update_shutdown_message_) {
     ExitApplication();
     return 0;

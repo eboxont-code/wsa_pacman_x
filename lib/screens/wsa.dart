@@ -103,7 +103,7 @@ class _ScreenWSAState extends State<ScreenWSA> {
                   ? Wrap(spacing: 10.0, children: [
                       Button(
                         child: Text(lang.btn_open_wsa_settings),
-                        onPressed: () => WSAUtils.launchWsaSettings(),
+                        onPressed: () => WSAUtils.launchDeveloperSettings(),
                       ),
                       Button(
                         child: Text(lang.btn_retry_connection),

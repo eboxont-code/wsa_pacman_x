@@ -59,6 +59,13 @@ String describeAdbConnectFailure({
   final details = '$stdout $stderr'
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
+  if (RegExp(
+    r'(actively refused|connection refused|\\b10061\\b)',
+    caseSensitive: false,
+  ).hasMatch(details)) {
+    return 'The WSA ADB endpoint $endpoint refused the connection (Windows error 10061). '
+        'ADB is not listening at this address yet. This is a WSA/debugging connection issue, not a VPN error.';
+  }
   if (details.isEmpty) {
     return 'Could not connect to $endpoint (ADB exit code $exitCode).';
   }
