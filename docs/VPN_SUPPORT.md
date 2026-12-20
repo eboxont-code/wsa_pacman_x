@@ -46,6 +46,14 @@ This feature controls Android VPN apps and Android app traffic inside WSA only. 
 7. Treat a service declaration as a discovery signal, not a guarantee that every provider feature works under WSA.
 8. Validate package names before embedding them in shell commands.
 
+## VPN consent health check
+
+For a package discovered as an Android VpnService, the **Diagnose** report also captures read-only consent-path evidence: the provider and com.android.vpndialogs package UIDs, the consent package's identity/permission metadata, the CONTROL_VPN grant, the provider's ACTIVATE_VPN AppOp state, current user and VPN manager state, user/device-policy restriction context, and focused AppOps/VPN logs.
+
+The provider and consent-dialog packages normally have different UIDs. That difference alone is expected and is not diagnosed as a fault. PacMan flags an actual package/UID verification exception from the logs and compares the reported caller UID with the two package identities captured in the same run. If no_config_vpn is present, the report records it separately because Android's consent activity checks that restriction; the restriction's source still needs attribution.
+
+This remains read-only. PacMan does not grant CONTROL_VPN or ACTIVATE_VPN, approve consent, clear restrictions, change package ownership, or alter WSA/Windows networking. Missing or unsupported diagnostic commands are reported as inconclusive rather than treated as a clean result.
+
 ## All-Android-app VPN configuration
 
 For a **conventional full-tunnel VPN client**, Android can apply one selected VPN to apps in the WSA Android user. After connecting the provider, users may choose **Always-on VPN** and **Block connections without VPN** if the provider supports and recommends them. Review provider-level split-tunnel or per-app exclusions; PacMan cannot override those routing choices. These controls apply to the WSA Android user only; Windows desktop traffic is outside this VPN.
