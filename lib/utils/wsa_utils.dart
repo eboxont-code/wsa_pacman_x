@@ -246,7 +246,7 @@ class WSAUtils {
       );
       await capture(
         'Android user VPN configuration restrictions (read-only)',
-        "dumpsys user | grep -i -C 5 -E 'no_config_vpn|DISALLOW_CONFIG_VPN|restriction|base|local|global'",
+        "dumpsys user | grep -i -C 5 -E 'no_config_vpn|DISALLOW_CONFIG_VPN|restriction|base|local|global' || true",
         maxOutputCharacters: 4000,
       );
       await capture(
@@ -256,7 +256,7 @@ class WSAUtils {
       );
       await capture(
         'Android device policy VPN restriction context (read-only)',
-        "dumpsys device_policy | grep -i -C 3 -E 'no_config_vpn|DISALLOW_CONFIG_VPN|device owner|profile owner|local.*restriction|global.*restriction'",
+        "dumpsys device_policy | grep -i -C 3 -E 'no_config_vpn|DISALLOW_CONFIG_VPN|device owner|profile owner|local.*restriction|global.*restriction' || true",
         maxOutputCharacters: 3000,
       );
       await capture(
