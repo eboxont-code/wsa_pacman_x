@@ -211,11 +211,60 @@ class WSAUtils {
       filterPackageServices: true,
       maxOutputCharacters: 5000,
     );
-    await capture(
+    final vpnServicesQuery = await capture(
       'Device-wide Android VPN service query (supported Package Manager syntax)',
       'cmd package query-services --brief --components -a android.net.VpnService',
       maxOutputCharacters: 2500,
     );
+
+    // Gather consent-path evidence only for a discovered VPN provider, or when
+    // the query failed and the provider status is therefore unknown.
+    final targetIsVpnProvider = vpnServicesQuery != null &&
+        parseVpnServiceQuery(vpnServicesQuery)
+            .any((provider) => provider.packageName == packageName);
+    if (vpnServicesQuery == null || targetIsVpnProvider) {
+      await capture('Current Android user ID (read-only)', 'am get-current-user', maxOutputCharacters: 300);
+      await capture(
+        'Android VPN consent package UID (read-only)',
+        'cmd package list packages -U com.android.vpndialogs',
+        maxOutputCharacters: 500,
+      );
+      await capture(
+        'Android VPN consent package identity and permissions (read-only)',
+        "dumpsys package com.android.vpndialogs | grep -i -C 3 -E 'userId=|appId|sharedUser|codePath|pkgFlags|privateFlags|privileged|CONTROL_VPN|ConfirmDialog|signing|signatures'",
+        maxOutputCharacters: 3000,
+      );
+      await capture(
+        'Android VPN consent CONTROL_VPN permission (read-only)',
+        'cmd package check-permission android.permission.CONTROL_VPN com.android.vpndialogs',
+        maxOutputCharacters: 500,
+      );
+      await capture(
+        'Provider ACTIVATE_VPN AppOp state (read-only)',
+        'cmd appops get $packageName ACTIVATE_VPN',
+        maxOutputCharacters: 1000,
+      );
+      await capture(
+        'Android user VPN configuration restrictions (read-only)',
+        "dumpsys user | grep -i -C 5 -E 'no_config_vpn|DISALLOW_CONFIG_VPN|restriction|base|local|global'",
+        maxOutputCharacters: 4000,
+      );
+      await capture(
+        'Android device/profile policy owners (read-only)',
+        'cmd device_policy list-owners',
+        maxOutputCharacters: 1200,
+      );
+      await capture(
+        'Android device policy VPN restriction context (read-only)',
+        "dumpsys device_policy | grep -i -C 3 -E 'no_config_vpn|DISALLOW_CONFIG_VPN|device owner|profile owner|local.*restriction|global.*restriction'",
+        maxOutputCharacters: 3000,
+      );
+      await capture(
+        'Android VPN manager state (read-only)',
+        'dumpsys vpn',
+        maxOutputCharacters: 4000,
+      );
+    }
     await capture(
       'Android VPN consent component registration and enabled state',
       "dumpsys package com.android.vpndialogs | grep -i -C 3 -E 'enabled|ConfirmDialog|VpnConfirm|versionName'",
@@ -226,10 +275,10 @@ class WSAUtils {
 
     final packagePattern = packageName.replaceAll('.', r'\.');
     await capture(
-      'Recent package, permission and app-lifecycle logs (filtered)',
-      "logcat -d -v threadtime -t 4000 | grep -i -E '$packagePattern|VpnService|VpnManager|VpnDialogs|VpnConfirm|com\\.android\\.vpndialogs|ConfirmDialog|BIND_VPN_SERVICE|android\\.net\\.VpnService|AndroidRuntime|FATAL EXCEPTION|Permission Denial|SecurityException|ForegroundService|RemoteServiceException|ActivityTaskManager|ActivityManager|PackageManager|Process .* has died|Killing ' | tail -n 180",
+      'Recent package, VPN consent and AppOps logs (filtered)',
+      "logcat -d -v threadtime -t 4000 | grep -i -E '$packagePattern|VpnService|VpnManager|VpnDialogs|VpnConfirm|com\\.android\\.vpndialogs|ConfirmDialog|BIND_VPN_SERVICE|android\\.net\\.VpnService|AndroidRuntime|FATAL EXCEPTION|Permission Denial|SecurityException|AppOps|Bad call made by uid|does not belong to uid|ACTIVATE_VPN|CONTROL_VPN|no_config_vpn|DISALLOW_CONFIG_VPN|ForegroundService|RemoteServiceException|ActivityTaskManager|ActivityManager|PackageManager|Process .* has died|Killing ' | tail -n 220",
       filterLogs: true,
-      maxOutputCharacters: 7000,
+      maxOutputCharacters: 9000,
     );
     return buildAndroidAppDiagnosticReport(
       capturedAt: DateTime.now(),
