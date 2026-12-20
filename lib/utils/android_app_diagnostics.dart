@@ -521,7 +521,10 @@ String buildAndroidVpnConsentHealthAssessment(
   return lines.join('\n');
 }
 
-String buildAndroidAppDiagnosticAssessment(List<AndroidAppDiagnosticCommandResult> commands) {
+String buildAndroidAppDiagnosticAssessment(
+  List<AndroidAppDiagnosticCommandResult> commands, {
+  String packageName = 'the selected package',
+}) {
   AndroidAppDiagnosticCommandResult? manifest;
   for (final command in commands) {
     if (command.label == 'Installed app base APK manifest service declarations (AAPT2)') {
@@ -589,7 +592,7 @@ String buildAndroidAppDiagnosticReport({
   }
   buffer
     ..writeln('=== Automated assessment (read-only) ===')
-    ..writeln(buildAndroidAppDiagnosticAssessment(commands))
+    ..writeln(buildAndroidAppDiagnosticAssessment(commands, packageName: packageName))
     ..writeln();
   for (final command in commands) {
     buffer
