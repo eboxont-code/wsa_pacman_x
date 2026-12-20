@@ -52,6 +52,16 @@ For a package discovered as an Android VpnService, the **Diagnose** report also 
 
 The provider and consent-dialog packages normally have different UIDs. That difference alone is expected and is not diagnosed as a fault. PacMan flags an actual package/UID verification exception from the logs and compares the reported caller UID with the two package identities captured in the same run. If no_config_vpn is present, the report records it separately because Android's consent activity checks that restriction; the restriction's source still needs attribution.
 
+### Interpreting a blocked consent result
+
+A VPN app can be correctly installed and discovered while still being unable to connect because Android never grants the first-use consent result. On the standard Android consent implementation, `VpnDialogs.ConfirmDialog` checks `UserManager.DISALLOW_CONFIG_VPN` and exits rather than presenting the approval UI when that restriction is active. The PacMan report therefore treats `no_config_vpn` as a consent blocker, not as a provider tunnel error. The restriction's source must be identified before anyone considers changing it.
+
+A log such as `Bad call made by uid 10026. Package "com.example.vpn" does not belong to uid 10026` is a separate system-side AppOps identity failure when the same-run package metadata confirms that UID 10026 belongs to `com.android.vpndialogs` and the provider has another UID. This occurs during Android's consent/pre-consent check, before the provider can establish a tunnel.
+
+`ACTIVATE_VPN: ignore` means the provider is not currently pre-authorized. That state alone is not proof of a defect: Android keeps VPN activation unapproved until the user completes the consent flow. PacMan must not turn this into an automatic AppOps grant.
+
+The installed app's own error page or its decision to close after a cancelled VPN request is downstream behaviour. Retrying, reinstalling the same provider, or clicking an app-specific **OK** button cannot repair a blocked Android system consent flow. First distinguish whether Android discovers the selected package as a real `VpnService`; then diagnose the shared system consent path.
+
 This remains read-only. The consent check also resolves the installed com.android.vpndialogs APK path, accepts only APKs under standard Android system app partitions, and attempts a temporary local AAPT2 manifest inspection. Package Manager signing-related metadata and the Android build fingerprint are captured separately; the signing output is not presented as an independently verified certificate fingerprint. Inaccessible or ambiguous paths remain inconclusive. Temporary copies are deleted. PacMan does not grant permissions, approve consent, clear restrictions, remount system partitions or alter WSA/Windows networking.
 
 ## All-Android-app VPN configuration
