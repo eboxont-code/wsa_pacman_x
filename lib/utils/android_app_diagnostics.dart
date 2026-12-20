@@ -29,6 +29,18 @@ List<String> parseInstalledAndroidPackages(String output) {
   return packages.toList()..sort();
 }
 
+/// Extracts the app UID from Package Manager's read-only package listing.
+/// Returns null when the output is missing or ambiguous rather than guessing.
+int? extractAndroidPackageUid(String output) {
+  final matches = RegExp(r'\buid:(\d+)\b', caseSensitive: false)
+      .allMatches(output)
+      .map((match) => int.tryParse(match.group(1)!))
+      .whereType<int>()
+      .toSet();
+  return matches.length == 1 ? matches.single : null;
+}
+
+
 String sanitizeAndroidDiagnosticText(String value) {
   final result = <String>[];
   final sensitiveLine = RegExp(
@@ -83,7 +95,7 @@ String selectAndroidAppRelevantLogLines(
   final lines = logOutput.split(RegExp(r'\r?\n'));
   final anchor = RegExp(
     RegExp.escape(packageName) +
-        r'|VpnService|VpnManager|VpnDialogs|VpnConfirm|com\.android\.vpndialogs|ConfirmDialog|BIND_VPN_SERVICE|android\.net\.VpnService|AndroidRuntime|FATAL EXCEPTION|Fatal signal|ActivityTaskManager|ActivityManager|PackageManager|Permission Denial|SecurityException|ForegroundService|RemoteServiceException|Process .* has died|Killing ',
+        r'|VpnService|VpnManager|VpnDialogs|VpnConfirm|com\.android\.vpndialogs|ConfirmDialog|BIND_VPN_SERVICE|android\.net\.VpnService|AndroidRuntime|FATAL EXCEPTION|Fatal signal|ActivityTaskManager|ActivityManager|PackageManager|Permission Denial|SecurityException|AppOps|Bad call made by uid|does not belong to uid|ACTIVATE_VPN|CONTROL_VPN|no_config_vpn|DISALLOW_CONFIG_VPN|ForegroundService|RemoteServiceException|Process .* has died|Killing ',
     caseSensitive: false,
   );
   final selected = <int>{};
@@ -223,6 +235,171 @@ String selectAndroidAppApkManifestServiceEntries(
       '.\nService declarations:\n' + detail;
 }
 
+AndroidAppDiagnosticCommandResult? _findAndroidDiagnosticCommand(
+  List<AndroidAppDiagnosticCommandResult> commands,
+  String label,
+) {
+  for (final command in commands) {
+    if (command.label == label) return command;
+  }
+  return null;
+}
+
+/// Produces a cautious, provider-neutral read-only assessment of Android's
+/// VPN consent infrastructure. Different package UIDs are normal; the
+/// important evidence is what UID AppOps actually rejects and why.
+String buildAndroidVpnConsentHealthAssessment(
+  List<AndroidAppDiagnosticCommandResult> commands, {
+  required String packageName,
+}) {
+  const providerUidLabel = 'Installed app package UID (read-only)';
+  const dialogUidLabel = 'Android VPN consent package UID (read-only)';
+  const controlVpnLabel = 'Android VPN consent CONTROL_VPN permission (read-only)';
+  const appOpsLabel = 'Provider ACTIVATE_VPN AppOp state (read-only)';
+  const restrictionLabel = 'Android user VPN configuration restrictions (read-only)';
+  const logLabel = 'Recent package, VPN consent and AppOps logs (filtered)';
+
+  final dialogUidCommand = _findAndroidDiagnosticCommand(commands, dialogUidLabel);
+  final restrictionCommand = _findAndroidDiagnosticCommand(commands, restrictionLabel);
+  final appOpsCommand = _findAndroidDiagnosticCommand(commands, appOpsLabel);
+  final controlCommand = _findAndroidDiagnosticCommand(commands, controlVpnLabel);
+  final logCommand = _findAndroidDiagnosticCommand(commands, logLabel);
+  final vpnDumpCommand = _findAndroidDiagnosticCommand(commands, 'Android VPN manager state (read-only)');
+
+  // The package-specific checks are added only when Android discovers this
+  // package as a VpnService provider (or the service query itself fails).
+  if (dialogUidCommand == null &&
+      restrictionCommand == null &&
+      appOpsCommand == null &&
+      controlCommand == null &&
+      logCommand == null &&
+      vpnDumpCommand == null) {
+    return '';
+  }
+
+  final providerUid = extractAndroidPackageUid(
+    _findAndroidDiagnosticCommand(commands, providerUidLabel)?.stdout ?? '',
+  );
+  final dialogUid = extractAndroidPackageUid(dialogUidCommand?.stdout ?? '');
+  final lines = <String>[
+    'Target VPN provider: $packageName.',
+  ];
+
+  if (providerUid != null) {
+    lines.add('Provider package UID: $providerUid.');
+  } else {
+    lines.add('Provider package UID: unavailable or ambiguous in this capture.');
+  }
+
+  if (dialogUid != null) {
+    lines.add('Android VPN consent package UID: $dialogUid.');
+  } else {
+    lines.add('Android VPN consent package UID: unavailable or ambiguous in this capture.');
+  }
+
+  if (providerUid != null && dialogUid != null) {
+    if (providerUid == dialogUid) {
+      lines.add(
+        'The provider and VPN consent package report the same UID. Verify the package/shared-user metadata; do not change it automatically.',
+      );
+    } else {
+      lines.add(
+        'The provider and VPN consent package have different UIDs. That is normal for separate Android packages and is not, by itself, a fault.',
+      );
+    }
+  }
+
+  final controlOutput = controlCommand?.stdout.trim().toLowerCase() ?? '';
+  if (controlCommand == null || controlCommand.exitCode != 0 || controlOutput.isEmpty) {
+    lines.add('CONTROL_VPN grant: inconclusive; the read-only permission query did not return a result.');
+  } else if (RegExp(r'\bdenied\b|not granted').hasMatch(controlOutput)) {
+    lines.add('CONTROL_VPN grant: DENIED for com.android.vpndialogs. This is a system consent-component permission problem that needs investigation.');
+  } else if (RegExp(r'\bgranted\b').hasMatch(controlOutput)) {
+    lines.add('CONTROL_VPN grant: granted for com.android.vpndialogs.');
+  } else {
+    lines.add('CONTROL_VPN grant: unrecognised result; inspect the raw permission-query output.');
+  }
+
+  final restrictions = restrictionCommand?.stdout ?? '';
+  if (restrictionCommand != null && restrictionCommand.exitCode == 0) {
+    if (RegExp(r'\bno_config_vpn\b|DISALLOW_CONFIG_VPN', caseSensitive: false).hasMatch(restrictions)) {
+      lines.add(
+        'VPN configuration restriction: no_config_vpn / DISALLOW_CONFIG_VPN is present in the captured user-restriction output. Android VPN consent UI checks this restriction; its source still needs attribution.',
+      );
+    } else {
+      lines.add(
+        'VPN configuration restriction: no_config_vpn was not visible in the captured restriction excerpt. This does not prove that every restriction source is clear.',
+      );
+    }
+  } else {
+    lines.add('VPN configuration restriction: inconclusive; the read-only user-restriction dump failed or was unavailable.');
+  }
+
+  final appOpsOutput = appOpsCommand?.stdout.trim() ?? '';
+  if (appOpsCommand != null && appOpsCommand.exitCode == 0) {
+    lines.add(
+      appOpsOutput.isEmpty
+          ? 'ACTIVATE_VPN AppOp: the query returned no explicit state; this is not proof of consent.'
+          : 'ACTIVATE_VPN AppOp query: $appOpsOutput',
+    );
+  } else {
+    lines.add('ACTIVATE_VPN AppOp: inconclusive; the read-only AppOps query was unavailable.');
+  }
+
+  final logOutput = logCommand?.stdout ?? '';
+  final appOpsIdentityFailure = RegExp(
+    r'Bad call made by uid|does not belong to uid|Specified package .* under uid',
+    caseSensitive: false,
+  ).hasMatch(logOutput);
+  if (appOpsIdentityFailure) {
+    final callerMatch = RegExp(r'Bad call made by uid\s+(\d+)', caseSensitive: false)
+        .firstMatch(logOutput);
+    final callerUid = callerMatch == null ? null : int.tryParse(callerMatch.group(1)!);
+    lines.add(
+      'AppOps identity failure: the recent log excerpt contains a package/UID verification SecurityException for the VPN consent path.',
+    );
+    if (callerUid != null) {
+      lines.add('AppOps log caller UID: $callerUid.');
+      if (dialogUid != null && callerUid == dialogUid && providerUid != null && callerUid != providerUid) {
+        lines.add(
+          'The logged caller UID matches com.android.vpndialogs and differs from the VPN provider UID. This localises the failing call to the consent/system side of the hand-off, but does not yet identify which framework or image component propagated the wrong UID.',
+        );
+      } else if (providerUid != null && callerUid == providerUid) {
+        lines.add(
+          'The logged caller UID matches the provider package UID; inspect the exact stack and package identity before attributing the failure to VpnDialogs.',
+        );
+      } else {
+        lines.add(
+          'Compare this caller UID with both package identity records; do not infer the caller from a UID value captured on an earlier run.',
+        );
+      }
+    }
+    lines.add(
+      'This exception occurs in Android package/AppOps identity validation, before a provider can establish its VPN tunnel. Do not fix it by changing package ownership, granting AppOps, or bypassing Android consent.',
+    );
+  } else if (logCommand != null && logCommand.exitCode == 0) {
+    lines.add('AppOps identity failure: no matching package/UID exception was found in the captured recent log excerpt.');
+  } else {
+    lines.add('AppOps identity failure: inconclusive because the relevant log capture was unavailable.');
+  }
+
+  if (vpnDumpCommand != null && vpnDumpCommand.exitCode == 0) {
+    final vpnDump = vpnDumpCommand.stdout.trim();
+    lines.add(
+      vpnDump.isEmpty
+          ? 'VPN manager state: the dump returned no readable state.'
+          : 'VPN manager state: read-only dump captured; inspect the raw section for prepared/active package and user state.',
+    );
+  } else {
+    lines.add('VPN manager state: inconclusive; dumpsys vpn was unavailable.');
+  }
+
+  lines.add(
+    'This health check is diagnostic only. It does not approve consent, alter AppOps, clear restrictions, or change Android/Windows networking.',
+  );
+  return lines.join('\n');
+}
+
 String buildAndroidAppDiagnosticAssessment(List<AndroidAppDiagnosticCommandResult> commands) {
   AndroidAppDiagnosticCommandResult? manifest;
   for (final command in commands) {
@@ -262,6 +439,18 @@ String buildAndroidAppDiagnosticReport({
     ..writeln('Mode: read-only; existing Android logs were not cleared.')
     ..writeln('Privacy: report stays on this PC. The installed base APK is temporarily copied for manifest inspection, then deleted; it is not uploaded.')
     ..writeln()
+    ;
+  final consentAssessment = buildAndroidVpnConsentHealthAssessment(
+    commands,
+    packageName: packageName,
+  );
+  if (consentAssessment.isNotEmpty) {
+    buffer
+      ..writeln('=== VPN consent health check (read-only) ===')
+      ..writeln(consentAssessment)
+      ..writeln();
+  }
+  buffer
     ..writeln('=== Automated assessment (read-only) ===')
     ..writeln(buildAndroidAppDiagnosticAssessment(commands))
     ..writeln();
