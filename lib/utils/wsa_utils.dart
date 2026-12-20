@@ -219,10 +219,17 @@ class WSAUtils {
 
     // Gather consent-path evidence only for a discovered VPN provider, or when
     // the query failed and the provider status is therefore unknown.
-    final targetIsVpnProvider = vpnServicesQuery != null &&
-        parseVpnServiceQuery(vpnServicesQuery)
-            .any((provider) => provider.packageName == packageName);
-    if (vpnServicesQuery == null || targetIsVpnProvider) {
+    final parsedVpnServices = vpnServicesQuery == null
+        ? const <VpnProvider>[]
+        : parseVpnServiceQuery(vpnServicesQuery);
+    final queryExplicitlyEmpty = vpnServicesQuery != null &&
+        RegExp(r'no services found|no matching services', caseSensitive: false)
+            .hasMatch(vpnServicesQuery);
+    final vpnProviderStatusUnknown = vpnServicesQuery == null ||
+        (parsedVpnServices.isEmpty && !queryExplicitlyEmpty);
+    final targetIsVpnProvider = parsedVpnServices
+        .any((provider) => provider.packageName == packageName);
+    if (vpnProviderStatusUnknown || targetIsVpnProvider) {
       await capture('Current Android user ID (read-only)', 'am get-current-user', maxOutputCharacters: 300);
       await capture(
         'Android VPN consent package UID (read-only)',
