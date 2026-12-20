@@ -161,14 +161,96 @@ String? extractAndroidBaseApkPath(String packagePathOutput) {
 }
 
 
-/// Allows only readable APKs from standard Android system partitions. This
-/// deliberately excludes /data, /mnt, /sdcard, APEX paths and arbitrary
-/// Package Manager output. The caller must still treat pull failures as
-/// inconclusive; no permissions are changed to make the file readable.
+/// Allows only APKs from standard Android app partitions. A pull failure is
+/// reported as inconclusive; PacMan never changes permissions or remounts.
 bool isSafeAndroidSystemApkPath(String path) {
   if (RegExp(r'[\s\x00]').hasMatch(path)) return false;
   final match = RegExp(
-    r'^/(?:system|system_ext|product|vendor|odm)/(?:app|priv-app)/(.+)/// Summarises service declarations found in installed base.apk. The VPN
+    r'^/(?:system|system_ext|product|vendor|odm)/(?:app|priv-app)/(.+)',
+  ).firstMatch(path);
+  if (match == null) return false;
+  final segments = match.group(1)!.split('/');
+  if (segments.isEmpty) return false;
+  final safeSegment = RegExp(r'^[A-Za-z0-9._+-]+$');
+  if (segments.any((segment) =>
+      segment.isEmpty ||
+      segment == '.' ||
+      segment == '..' ||
+      !safeSegment.hasMatch(segment))) {
+    return false;
+  }
+  return segments.last.endsWith('.apk');
+}
+
+/// Returns a system APK path only when Package Manager reports exactly one
+/// candidate. Split/multiple paths are ambiguous and are not guessed.
+String? extractAndroidSystemApkPath(String packagePathOutput) {
+  final paths = <String>[];
+  for (final rawLine in packagePathOutput.split(RegExp(r'\r?\n'))) {
+    final line = rawLine.trim();
+    if (line.startsWith('package:')) {
+      paths.add(line.substring('package:'.length).trim());
+    }
+  }
+  if (paths.length != 1 || !isSafeAndroidSystemApkPath(paths.single)) {
+    return null;
+  }
+  return paths.single;
+}
+
+/// Summarises the installed Android VPN consent component manifest. The APK
+/// is copied only from a validated system partition and inspected locally.
+String selectAndroidVpnConsentApkManifest(
+  String xmlTreeOutput, {
+  int maxLines = 160,
+}) {
+  final lines = xmlTreeOutput.split(RegExp(r'\r?\n'));
+  final hasManifest = lines.any(
+    (line) => RegExp(r'^\s*E:\s+manifest(?:\s|$)', caseSensitive: false)
+        .hasMatch(line),
+  );
+  final hasApplication = lines.any(
+    (line) => RegExp(r'^\s*E:\s+application(?:\s|$)', caseSensitive: false)
+        .hasMatch(line),
+  );
+  if (!hasManifest || !hasApplication) {
+    return '[AAPT2 output did not contain a recognisable manifest and application tree; the system consent APK manifest is inconclusive.]';
+  }
+
+  final packageName = RegExp(
+    r'\bpackage\s*=\s*"([^"]+)"',
+    caseSensitive: false,
+  ).firstMatch(xmlTreeOutput)?.group(1);
+  final hasControlVpn = xmlTreeOutput.contains('android.permission.CONTROL_VPN');
+  final hasConfirmDialog = RegExp(r'ConfirmDialog', caseSensitive: false)
+      .hasMatch(xmlTreeOutput);
+  final selected = <int>{};
+  final anchor = RegExp(
+    r'^\s*E:\s+(?:manifest|application|uses-permission|uses-permission-sdk-23|permission|activity|activity-alias|service|receiver|provider)\b|android:name|android:permission|android:exported|android:process|CONTROL_VPN|ConfirmDialog|\bpackage\s*=',
+    caseSensitive: false,
+  );
+  for (var i = 0; i < lines.length; i++) {
+    if (!anchor.hasMatch(lines[i])) continue;
+    selected.add(i);
+    if (i + 1 < lines.length && lines[i + 1].trimLeft().startsWith('A:')) {
+      selected.add(i + 1);
+    }
+  }
+  final indices = selected.toList()..sort();
+  final bounded = indices.length > maxLines
+      ? indices.sublist(0, maxLines)
+      : indices;
+  final detail = sanitizeAndroidDiagnosticText(
+    bounded.map((index) => lines[index]).join('\n'),
+  );
+  return 'AAPT2 successfully parsed the installed com.android.vpndialogs APK AndroidManifest.xml.\n'
+      'Manifest package: ' + (packageName ?? 'not extracted') + '.\n'
+      'CONTROL_VPN permission declared: ' + (hasControlVpn ? 'yes' : 'no') + '.\n'
+      'ConfirmDialog activity reference present: ' + (hasConfirmDialog ? 'yes' : 'no') + '.\n'
+      'Filtered manifest declarations:\n' + detail;
+}
+
+/// Summarises service declarations found in installed base.apk. The VPN
 /// action and BIND_VPN_SERVICE permission must belong to the same service.
 /// Split APKs may contain additional components; the device-wide Package
 /// Manager query remains the source of truth for currently registered services.
