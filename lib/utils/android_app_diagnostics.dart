@@ -417,13 +417,23 @@ String buildAndroidVpnConsentHealthAssessment(
   }
 
   final logOutput = logCommand?.stdout ?? '';
-  final appOpsIdentityFailure = RegExp(
-    r'Bad call made by uid|does not belong to (?:caller )?uid|Specified package .* under uid',
-    caseSensitive: false,
-  ).hasMatch(logOutput);
+  // The log buffer is shared across packages and is intentionally not cleared.
+  // Attribute an AppOps identity failure only when the exception line names
+  // this exact target package; otherwise a recent attempt from another VPN
+  // provider could contaminate this package's report.
+  final targetIdentityFailureLines = logOutput
+      .split(RegExp(r'\r?\n'))
+      .where((line) =>
+          line.contains(packageName) &&
+          RegExp(
+            r'Bad call made by uid|does not belong to (?:caller )?uid|Specified package .* under uid',
+            caseSensitive: false,
+          ).hasMatch(line))
+      .toList();
+  final appOpsIdentityFailure = targetIdentityFailureLines.isNotEmpty;
   if (appOpsIdentityFailure) {
     final callerMatch = RegExp(r'(?:Bad call made by uid|does not belong to (?:caller )?uid|Specified package .+? under uid)\s+(\d+)', caseSensitive: false)
-        .firstMatch(logOutput);
+        .firstMatch(targetIdentityFailureLines.join('\n'));
     final callerUid = callerMatch == null ? null : int.tryParse(callerMatch.group(1)!);
     lines.add(
       'AppOps identity failure: the recent log excerpt contains a package/UID verification SecurityException for the VPN consent path.',
