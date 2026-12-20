@@ -365,6 +365,33 @@ void main() {
       expect(assessment, contains('does not approve consent'));
     });
 
+    test('does not attribute another provider AppOps error to this package', () {
+      final assessment = buildAndroidVpnConsentHealthAssessment(
+        const [
+          AndroidAppDiagnosticCommandResult(
+            label: 'Installed app package UID (read-only)',
+            exitCode: 0,
+            stdout: 'package:com.example.vpn uid:10071',
+          ),
+          AndroidAppDiagnosticCommandResult(
+            label: 'Android VPN consent package UID (read-only)',
+            exitCode: 0,
+            stdout: 'package:com.android.vpndialogs uid:10026',
+          ),
+          AndroidAppDiagnosticCommandResult(
+            label: 'Recent package, VPN consent and AppOps logs (filtered)',
+            exitCode: 0,
+            stdout: 'Bad call made by uid 10026. Package "com.other.vpn" does not belong to uid 10026.',
+          ),
+        ],
+        packageName: 'com.example.vpn',
+      );
+
+      expect(assessment, contains('no matching package/UID exception'));
+      expect(assessment, isNot(contains('AppOps identity failure: the recent log excerpt')));
+      expect(assessment, isNot(contains('OVERALL VPN CONSENT STATUS: BLOCKED')));
+    });
+
     test('flags no_config_vpn without claiming to know its source', () {
       final assessment = buildAndroidVpnConsentHealthAssessment(
         const [
