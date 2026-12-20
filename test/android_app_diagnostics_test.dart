@@ -292,19 +292,19 @@ void main() {
     test('reports when base manifest and device-wide discovery both lack the target VPN service', () {
       final assessment = buildAndroidAppDiagnosticAssessment(
         [
-        const AndroidAppDiagnosticCommandResult(
+          const AndroidAppDiagnosticCommandResult(
           label: 'Installed app base APK manifest service declarations (AAPT2)',
           exitCode: 0,
-          stdout: 'AAPT2 successfully parsed the installed base APK AndroidManifest.xml.\\n'
-              'Declared Android service elements: 4.\\n'
-              'A single service contains both required VPN declarations: no.\\n',
+          stdout: 'AAPT2 successfully parsed the installed base APK AndroidManifest.xml.\n'
+              'Declared Android service elements: 4.\n'
+              'A single service contains both required VPN declarations: no.\n',
         ),
-        const AndroidAppDiagnosticCommandResult(
-          label: 'Device-wide Android VPN service query (supported Package Manager syntax)',
-          exitCode: 0,
-          stdout: 'com.security.xvpn.z35kb/.vpn.XvpnService\\n',
-        ),
-      ],
+          const AndroidAppDiagnosticCommandResult(
+            label: 'Device-wide Android VPN service query (supported Package Manager syntax)',
+            exitCode: 0,
+            stdout: 'com.security.xvpn.z35kb/.vpn.XvpnService\n',
+          ),
+        ],
         packageName: 'network.mysterium.provider',
       );
       expect(assessment, contains('did not list a VPN service component for network.mysterium.provider'));
@@ -357,6 +357,7 @@ void main() {
       expect(assessment, contains('Android VPN consent package UID: 10026'));
       expect(assessment, contains('different UIDs. That is normal'));
       expect(assessment, contains('CONTROL_VPN grant: granted'));
+      expect(assessment, contains('ACTIVATE_VPN is currently ignored'));
       expect(assessment, contains('AppOps identity failure'));
       expect(assessment, contains('OVERALL VPN CONSENT STATUS: BLOCKED'));
       expect(assessment, contains('logged caller UID matches com.android.vpndialogs'));
