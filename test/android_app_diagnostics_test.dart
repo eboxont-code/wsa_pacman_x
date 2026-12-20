@@ -351,7 +351,7 @@ void main() {
           AndroidAppDiagnosticCommandResult(
             label: 'Recent package, VPN consent and AppOps logs (filtered)',
             exitCode: 0,
-            stdout: 'E/AppOps: Bad call made by uid 10026. Package "com.example.vpn" does not belong to uid 10026.',
+            stdout: 'E/AppOps: SecurityException: package "com.example.vpn" does not belong to caller UID 10026.',
           ),
           AndroidAppDiagnosticCommandResult(
             label: 'Android VPN manager state (read-only)',
