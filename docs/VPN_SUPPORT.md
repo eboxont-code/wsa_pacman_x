@@ -52,7 +52,7 @@ For a package discovered as an Android VpnService, the **Diagnose** report also 
 
 The provider and consent-dialog packages normally have different UIDs. That difference alone is expected and is not diagnosed as a fault. PacMan flags an actual package/UID verification exception from the logs and compares the reported caller UID with the two package identities captured in the same run. If no_config_vpn is present, the report records it separately because Android's consent activity checks that restriction; the restriction's source still needs attribution.
 
-This remains read-only. PacMan does not grant CONTROL_VPN or ACTIVATE_VPN, approve consent, clear restrictions, change package ownership, or alter WSA/Windows networking. Missing or unsupported diagnostic commands are reported as inconclusive rather than treated as a clean result.
+This remains read-only. The consent check also resolves the installed com.android.vpndialogs APK path, accepts only APKs under standard Android system app partitions, and attempts a temporary local AAPT2 manifest inspection. It records Package Manager signing-related metadata separately; this is not presented as a verified certificate fingerprint. If the system APK is inaccessible, the path is ambiguous, or the manifest cannot be parsed, the result remains inconclusive. Temporary copies are deleted. PacMan does not grant CONTROL_VPN or ACTIVATE_VPN, approve consent, clear restrictions, change package ownership, remount system partitions, or alter WSA/Windows networking. Missing or unsupported diagnostic commands are reported as inconclusive rather than treated as a clean result.
 
 ## All-Android-app VPN configuration
 
@@ -62,7 +62,7 @@ Some Android apps use VPN-related permissions for purposes other than routing al
 
 ## General Android app diagnostics
 
-The WSA page also provides an **Installed Android apps** list populated from Android's third-party package list. It supports package-name filtering and runs the same package-parameterised Diagnose report used for VPN providers. System packages remain accessible through Android's **Manage Applications** screen. The diagnostics are read-only and local; this list does not infer VPN capability from app names or permissions.
+The WSA page also provides an **Installed Android apps** list populated from Android's third-party package list. It supports package-name filtering and runs the same package-parameterised Diagnose report used for VPN providers. System packages remain accessible through Android's **Manage Applications** screen; the VPN consent system APK is inspected automatically as part of the provider consent health check, not exposed as a user-installed app. The diagnostics are read-only and local; this list does not infer VPN capability from app names or permissions.
 
 ## Remaining work and validation
 

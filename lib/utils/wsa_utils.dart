@@ -242,6 +242,112 @@ class WSAUtils {
         maxOutputCharacters: 3000,
       );
       await capture(
+        'Android build fingerprint (read-only)',
+        'getprop ro.build.fingerprint',
+        maxOutputCharacters: 1200,
+      );
+      await capture(
+        'Android build incremental version (read-only)',
+        'getprop ro.build.version.incremental',
+        maxOutputCharacters: 500,
+      );
+      await capture(
+        'Android security patch level (read-only)',
+        'getprop ro.build.version.security_patch',
+        maxOutputCharacters: 300,
+      );
+
+      final consentApkPaths = await capture(
+        'Android VPN consent system APK paths (read-only)',
+        'pm path com.android.vpndialogs',
+        maxOutputCharacters: 800,
+      );
+      final consentApkPath = extractAndroidSystemApkPath(consentApkPaths ?? '');
+      if (consentApkPath == null) {
+        results.add(const AndroidAppDiagnosticCommandResult(
+          label: 'Android VPN consent APK manifest (AAPT2)',
+          exitCode: -1,
+          stderr: 'Package Manager did not return exactly one safe APK path from an approved Android system partition; manifest inspection was skipped.',
+        ));
+      } else {
+        Directory? consentTemp;
+        try {
+          consentTemp = await Directory.systemTemp.createTemp(
+            'wsa-pacman-vpn-consent-diagnostics-',
+          );
+          final localConsentApk = File(
+            '${consentTemp.path}${Platform.pathSeparator}vpn-dialogs.apk',
+          );
+          final pull = await ADBUtils.pullSystemApkToAddress(
+            ipAddress,
+            port,
+            consentApkPath,
+            localConsentApk.path,
+          );
+          if (pull.exitCode != 0 || !await localConsentApk.exists()) {
+            results.add(AndroidAppDiagnosticCommandResult(
+              label: 'Android VPN consent APK manifest (AAPT2)',
+              exitCode: pull.exitCode == 0 ? -1 : pull.exitCode,
+              stderr: limitAndroidDiagnosticSection(
+                '${pull.stderr ?? ''} ${pull.stdout ?? ''} The system APK was not made writable or modified; no manifest was inspected.',
+                maxCharacters: 1600,
+              ),
+            ));
+          } else {
+            final manifest = await Process.run(
+              '${Env.TOOLS_DIR}aapt2.exe',
+              [
+                'dump',
+                'xmltree',
+                '--file',
+                'AndroidManifest.xml',
+                localConsentApk.path,
+              ],
+            );
+            results.add(AndroidAppDiagnosticCommandResult(
+              label: 'Android VPN consent APK manifest (AAPT2)',
+              exitCode: manifest.exitCode,
+              stdout: limitAndroidDiagnosticSection(
+                manifest.exitCode == 0
+                    ? selectAndroidVpnConsentApkManifest(
+                        manifest.stdout?.toString() ?? '',
+                      )
+                    : '[AAPT2 could not parse the installed system VPN consent APK manifest; inspection is inconclusive.]',
+                maxCharacters: 5000,
+              ),
+              stderr: limitAndroidDiagnosticSection(
+                manifest.stderr?.toString() ?? '',
+                maxCharacters: 1400,
+              ),
+            ));
+          }
+        } catch (_) {
+          results.add(const AndroidAppDiagnosticCommandResult(
+            label: 'Android VPN consent APK manifest (AAPT2)',
+            exitCode: -1,
+            stderr: 'The read-only system APK copy or local manifest inspection could not complete. No Android permissions or files were changed.',
+          ));
+        } finally {
+          if (consentTemp != null && await consentTemp.exists()) {
+            try {
+              await consentTemp.delete(recursive: true);
+            } catch (_) {
+              results.add(const AndroidAppDiagnosticCommandResult(
+                label: 'VPN consent temporary APK cleanup',
+                exitCode: -1,
+                stderr: 'PacMan could not remove the temporary VPN consent APK inspection folder automatically.',
+              ));
+            }
+          }
+        }
+      }
+
+      await capture(
+        'Android VPN consent package signing metadata (read-only)',
+        "dumpsys package com.android.vpndialogs | grep -i -C 5 -E 'Signing|signatures|SigningInfo|SigningDetails|keyset|certificate|digest|codePath|versionName|versionCode|sharedUser|userId|privateFlags|pkgFlags' || true",
+        maxOutputCharacters: 3500,
+      );
+      await capture(
         'Android VPN consent CONTROL_VPN permission (read-only)',
         'cmd package check-permission android.permission.CONTROL_VPN com.android.vpndialogs',
         maxOutputCharacters: 500,
@@ -465,6 +571,25 @@ extension ADBUtils on Future<ProcessResult> {
         remotePath,
         'remotePath',
         'Only an installed Android base APK path can be pulled for local manifest inspection',
+      ));
+    }
+    return _withDevice(
+      _toName(ipAddress, port),
+      'pull',
+      args: [remotePath, localPath],
+    );
+  }
+  static Future<ProcessResult> pullSystemApkToAddress(
+    String ipAddress,
+    int port,
+    String remotePath,
+    String localPath,
+  ) {
+    if (!isSafeAndroidSystemApkPath(remotePath)) {
+      return Future.error(ArgumentError.value(
+        remotePath,
+        'remotePath',
+        'Only an APK path under an approved Android system app partition can be pulled for read-only inspection',
       ));
     }
     return _withDevice(
