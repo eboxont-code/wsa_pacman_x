@@ -92,6 +92,17 @@ void main() {
       expect(filtered, contains('Process org.example.client has died'));
       expect(filtered, isNot(contains('trailing noise 14')));
     });
+    test('retains AppOps package/UID verification failures', () {
+      final filtered = selectAndroidAppRelevantLogLines(
+        'E/AppOps: Bad call made by uid 10026. Package "com.example.vpn" does not belong to uid 10026.\n'
+        'E/VpnConfirm: SecurityException: Specified package "com.example.vpn" under uid 10026 but it is not.',
+        packageName: 'com.example.vpn',
+      );
+
+      expect(filtered, contains('Bad call made by uid 10026'));
+      expect(filtered, contains('does not belong to uid 10026'));
+      expect(filtered, contains('Specified package "com.example.vpn"'));
+    });
     test('returns a useful message when no relevant lines are present', () {
       expect(
         selectAndroidAppRelevantLogLines(
