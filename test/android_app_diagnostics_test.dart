@@ -163,45 +163,19 @@ void main() {
   });
 
   group('Installed Android system APK path validation', () {
-    test('accepts APKs from standard system app partitions', () {
-      expect(
-        isSafeAndroidSystemApkPath('/system/priv-app/VpnDialogs/VpnDialogs.apk'),
-        isTrue,
-      );
-      expect(
-        isSafeAndroidSystemApkPath('/system_ext/priv-app/VpnDialogs/VpnDialogs.apk'),
-        isTrue,
-      );
-      expect(
-        isSafeAndroidSystemApkPath('/product/app/Example/Example.apk'),
-        isTrue,
-      );
+    test('accepts standard system app partitions and rejects unsafe paths', () {
+      expect(isSafeAndroidSystemApkPath('/system/priv-app/VpnDialogs/VpnDialogs.apk'), isTrue);
+      expect(isSafeAndroidSystemApkPath('/system_ext/priv-app/VpnDialogs/VpnDialogs.apk'), isTrue);
+      expect(isSafeAndroidSystemApkPath('/product/app/Example/Example.apk'), isTrue);
+      expect(isSafeAndroidSystemApkPath('/data/app/com.example/base.apk'), isFalse);
+      expect(isSafeAndroidSystemApkPath('/apex/com.android.foo/app.apk'), isFalse);
+      expect(isSafeAndroidSystemApkPath('/system/priv-app/../etc/hosts.apk'), isFalse);
+      expect(isSafeAndroidSystemApkPath('/system/priv-app/Vpn Dialogs/VpnDialogs.apk'), isFalse);
     });
 
-    test('rejects data, APEX, traversal and whitespace paths', () {
+    test('requires exactly one safe system APK path', () {
       expect(
-        isSafeAndroidSystemApkPath('/data/app/com.example/base.apk'),
-        isFalse,
-      );
-      expect(
-        isSafeAndroidSystemApkPath('/apex/com.android.foo/app.apk'),
-        isFalse,
-      );
-      expect(
-        isSafeAndroidSystemApkPath('/system/priv-app/../etc/hosts.apk'),
-        isFalse,
-      );
-      expect(
-        isSafeAndroidSystemApkPath('/system/priv-app/Vpn Dialogs/VpnDialogs.apk'),
-        isFalse,
-      );
-    });
-
-    test('extracts exactly one safe system APK path and rejects ambiguity', () {
-      expect(
-        extractAndroidSystemApkPath(
-          'package:/system/priv-app/VpnDialogs/VpnDialogs.apk\n',
-        ),
+        extractAndroidSystemApkPath('package:/system/priv-app/VpnDialogs/VpnDialogs.apk\n'),
         '/system/priv-app/VpnDialogs/VpnDialogs.apk',
       );
       expect(
@@ -211,25 +185,20 @@ void main() {
         ),
         isNull,
       );
-      expect(
-        extractAndroidSystemApkPath('package:/data/app/example/base.apk\n'),
-        isNull,
-      );
+      expect(extractAndroidSystemApkPath('package:/data/app/example/base.apk\n'), isNull);
     });
   });
 
   group('Installed Android VPN consent system APK manifest inspection', () {
-    test('extracts package, CONTROL_VPN and confirmation activity evidence', () {
+    test('extracts package, CONTROL_VPN and ConfirmDialog evidence', () {
       final report = selectAndroidVpnConsentApkManifest(
-        'N: android=http://schemas.android.com/apk/res/android\n'
         '  E: manifest (line=1)\n'
         '    A: package="com.android.vpndialogs"\n'
         '    E: uses-permission (line=4)\n'
-        '      A: android:name(0x01010003)="android.permission.CONTROL_VPN"\n'
-        '    E: application (line=8)\n'
-        '      E: activity (line=12)\n'
-        '        A: android:name(0x01010003)="com.android.vpndialogs.ConfirmDialog"\n'
-        '        A: android:exported(0x01010010)=(type 0x12)0x0\n',
+        '      A: android:name="android.permission.CONTROL_VPN"\n'
+        '  E: application (line=8)\n'
+        '    E: activity (line=12)\n'
+        '      A: android:name="com.android.vpndialogs.ConfirmDialog"\n',
       );
       expect(report, contains('AAPT2 successfully parsed'));
       expect(report, contains('Manifest package: com.android.vpndialogs'));
@@ -237,7 +206,7 @@ void main() {
       expect(report, contains('ConfirmDialog activity reference present: yes'));
     });
 
-    test('does not claim manifest contents when AAPT2 output is invalid', () {
+    test('does not claim manifest contents when parsing is inconclusive', () {
       expect(
         selectAndroidVpnConsentApkManifest('Error: could not open AndroidManifest.xml'),
         contains('manifest is inconclusive'),
