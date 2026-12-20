@@ -324,6 +324,10 @@ String buildAndroidVpnConsentHealthAssessment(
   final appOpsCommand = _findAndroidDiagnosticCommand(commands, appOpsLabel);
   final controlCommand = _findAndroidDiagnosticCommand(commands, controlVpnLabel);
   final logCommand = _findAndroidDiagnosticCommand(commands, logLabel);
+  final serviceQueryCommand = _findAndroidDiagnosticCommand(
+    commands,
+    'Device-wide Android VPN service query (supported Package Manager syntax)',
+  );
   final vpnDumpCommand = _findAndroidDiagnosticCommand(commands, 'Android VPN manager state (read-only)');
 
   // The package-specific checks are added only when Android discovers this
@@ -381,8 +385,12 @@ String buildAndroidVpnConsentHealthAssessment(
   }
 
   final restrictions = restrictionCommand?.stdout ?? '';
+  final vpnConfigurationRestricted = restrictionCommand != null &&
+      restrictionCommand.exitCode == 0 &&
+      RegExp(r'\bno_config_vpn\b|DISALLOW_CONFIG_VPN', caseSensitive: false)
+          .hasMatch(restrictions);
   if (restrictionCommand != null && restrictionCommand.exitCode == 0) {
-    if (RegExp(r'\bno_config_vpn\b|DISALLOW_CONFIG_VPN', caseSensitive: false).hasMatch(restrictions)) {
+    if (vpnConfigurationRestricted) {
       lines.add(
         'VPN configuration restriction: no_config_vpn / DISALLOW_CONFIG_VPN is present in the captured user-restriction output. Android VPN consent UI checks this restriction; its source still needs attribution.',
       );
@@ -402,6 +410,12 @@ String buildAndroidVpnConsentHealthAssessment(
           ? 'ACTIVATE_VPN AppOp: the query returned no explicit state; this is not proof of consent.'
           : 'ACTIVATE_VPN AppOp query: $appOpsOutput',
     );
+    if (RegExp(r'ACTIVATE_VPN\s*:\s*(?:ignore|ignored)\b', caseSensitive: false)
+        .hasMatch(appOpsOutput)) {
+      lines.add(
+        'ACTIVATE_VPN is currently ignored (not pre-authorized). That is not a root-cause diagnosis by itself: Android normally keeps this operation ignored until the user successfully grants VPN consent. Do not manually change this AppOp.',
+      );
+    }
   } else {
     lines.add('ACTIVATE_VPN AppOp: inconclusive; the read-only AppOps query was unavailable.');
   }
@@ -452,6 +466,25 @@ String buildAndroidVpnConsentHealthAssessment(
     );
   } else {
     lines.add('VPN manager state: inconclusive; dumpsys vpn was unavailable.');
+  }
+
+  if (vpnConfigurationRestricted || appOpsIdentityFailure) {
+    lines.add(
+      'OVERALL VPN CONSENT STATUS: BLOCKED — Android did not complete the selected app’s VPN-consent hand-off. The provider cannot establish its tunnel until Android grants consent.',
+    );
+    if (vpnConfigurationRestricted) {
+      lines.add(
+        'Why this matters: Android’s standard VpnDialogs ConfirmDialog checks DISALLOW_CONFIG_VPN and exits instead of presenting the normal approval UI while this restriction is active. This matches a provider returning from its VPN permission request without approval. The capture does not identify who or what set the restriction.',
+      );
+    }
+    if (appOpsIdentityFailure) {
+      lines.add(
+        'A separate AppOps package/UID verification exception was also captured during the consent path. This is a system-side identity/handoff failure, not a tunnel protocol or server failure.',
+      );
+    }
+    lines.add(
+      'Do not keep retrying the provider, grant ACTIVATE_VPN manually, clear restrictions, or change package ownership. Those actions do not repair the verified consent path and can bypass Android security.',
+    );
   }
 
   final manifestCommand = _findAndroidDiagnosticCommand(
@@ -512,11 +545,27 @@ String buildAndroidAppDiagnosticAssessment(List<AndroidAppDiagnosticCommandResul
         'android.net.VpnService and android.permission.BIND_VPN_SERVICE. '
         'Confirm that Package Manager also discovers it on this WSA image.';
   }
+  final serviceQuery = _findAndroidDiagnosticCommand(
+    commands,
+    'Device-wide Android VPN service query (supported Package Manager syntax)',
+  );
+  var packageDiscoveryFinding = '';
+  if (serviceQuery != null && serviceQuery.exitCode == 0) {
+    final discoveredForPackage = serviceQuery.stdout
+        .split(RegExp(r'\\r?\\n'))
+        .map((line) => line.trim())
+        .any((line) => line.startsWith('$packageName/'));
+    packageDiscoveryFinding = discoveredForPackage
+        ? ' Package Manager does list a VPN service component for this package, so the base-APK manifest result is incomplete or another installed package component must be inspected.'
+        : ' The successful device-wide Package Manager query did not list a VPN service component for $packageName; Android does not currently discover this installed package as a standard VPN provider on this WSA image.';
+  } else {
+    packageDiscoveryFinding = ' The device-wide Package Manager VPN-service query was unavailable, so package discovery remains inconclusive.';
+  }
   return 'The inspected base APK does not show one service containing both '
       'the Android VPN action and BIND_VPN_SERVICE permission. This does not '
-      'rule out other app features or declarations in installed split APKs. '
-      'Use the device-wide Package Manager query to confirm whether Android '
-      'currently discovers a VPN service for this package.';
+      'rule out other app features or declarations in installed split APKs.' +
+      packageDiscoveryFinding +
+      ' A VPN-related permission prompt alone is not proof that the package implements a usable Android VPN service.';
 }
 
 String buildAndroidAppDiagnosticReport({
