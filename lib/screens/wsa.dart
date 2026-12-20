@@ -106,6 +106,10 @@ class _ScreenWSAState extends State<ScreenWSA> {
                         onPressed: () => WSAUtils.launchDeveloperSettings(),
                       ),
                       Button(
+                        child: Text(lang.btn_open_android_settings),
+                        onPressed: () => WSAUtils.launchSettings(),
+                      ),
+                      Button(
                         child: Text(lang.btn_retry_connection),
                         onPressed: () => WSAPeriodicConnector.reconnect(),
                       ),
