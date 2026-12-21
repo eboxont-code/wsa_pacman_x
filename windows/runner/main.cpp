@@ -48,6 +48,31 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   std::vector<std::string> command_line_arguments =
       GetCommandLineArguments();
   const bool is_main_manager_window = command_line_arguments.empty();
+
+  // The main manager remains alive in the notification area after its window
+  // is closed. Re-launching it must restore that existing window, not create
+  // another manager process and tray icon. File-association helper windows
+  // have command-line arguments and intentionally remain separate.
+  HANDLE manager_instance_mutex = nullptr;
+  if (is_main_manager_window) {
+    ::SetLastError(ERROR_SUCCESS);
+    manager_instance_mutex = ::CreateMutexW(
+        nullptr, FALSE, L"Local\\WSA.PacMan.MainManager.v1");
+    const DWORD mutex_error = ::GetLastError();
+    if (manager_instance_mutex != nullptr &&
+        mutex_error == ERROR_ALREADY_EXISTS) {
+      ::PostMessageW(HWND_BROADCAST,
+                     Win32Window::GetActivateExistingManagerMessage(), 0, 0);
+      ::CloseHandle(manager_instance_mutex);
+      ::CoUninitialize();
+      return EXIT_SUCCESS;
+    }
+    if (manager_instance_mutex == nullptr) {
+      ::OutputDebugStringW(
+          L"WSA PacMan: could not create the single-instance mutex.\n");
+    }
+  }
+
   project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
 
   FlutterWindow window(project);
@@ -68,6 +93,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     ::DispatchMessage(&msg);
   }
 
+  if (manager_instance_mutex != nullptr) {
+    ::CloseHandle(manager_instance_mutex);
+  }
   ::CoUninitialize();
   return EXIT_SUCCESS;
 }

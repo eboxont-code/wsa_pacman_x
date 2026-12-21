@@ -2,89 +2,87 @@
     "@@README_1": "The en.arb file is a template for other files",
     "@@README_2": "For other languages, entries starting with @ and @@ are not needed, except @@locale",
     "@@README_3": "Country-specific locales (eg. 'en_GB') need a fallback locale (eg. 'en') to exist",
-
-
     "@@locale": "en",
-    "@locale_desc": {"description": "English (US) [en_US]"},
+    "@locale_desc": {
+        "description": "English (US) [en_US]"
+    },
     "locale_desc": "English",
-    "@locale_system": {"description": "Describes the system locale"},
+    "@locale_system": {
+        "description": "Describes the system locale"
+    },
     "locale_system": "System",
-
-
     "btn_boot": "Turn on",
     "btn_auth": "Reauthenticate",
-    "btn_dev_settings": "Developer options",
+    "btn_dev_settings": "Open WSA Settings",
     "btn_open_wsa_settings": "Open WSA Settings",
+    "btn_open_android_settings": "Open Android Settings",
     "btn_retry_connection": "Retry connection",
-    "offline_developer_mode_help": "In WSA Settings > Advanced settings, turn Developer mode on. Then open Developer options and enable USB debugging. Return here and press Retry connection. Approve the Android authorization prompt if it appears.",
+    "offline_developer_mode_help": "Check both debugging switches:\n1. In WSA Settings > Advanced settings, turn Developer mode on.\n2. Open Android Settings inside WSA > System > Developer options and turn USB debugging on. If Developer options is missing, open About device and tap Build number seven times.\n\nPacMan automatically checks the WSA connection every second while disconnected. Return here after enabling debugging; it should connect as soon as Android's ADB listener is ready. Press Retry connection to check immediately. Approve the Android USB debugging prompt if it appears.\n\nIf USB debugging was already on but the endpoint still refuses connections, turn USB debugging off and back on once to restart Android's debugging listener, then retry. PacMan will not change this security setting for you.\n\nIf it still cannot connect, compare the IP address and port shown in WSA Settings with the endpoint in the ADB error.",
     "btn_switch_on": "On",
     "btn_switch_off": "Off",
-
-
-    "@status_subtext_winver_10": {"description": "Only used inside 'status_unsupported_desc', modify taking this in consideration"},
+    "@status_subtext_winver_10": {
+        "description": "Only used inside 'status_unsupported_desc', modify taking this in consideration"
+    },
     "status_subtext_winver_10": "Windows 10",
-    "@status_subtext_winver_older": {"description": "Only used inside 'status_unsupported_desc', modify taking this in consideration"},
+    "@status_subtext_winver_older": {
+        "description": "Only used inside 'status_unsupported_desc', modify taking this in consideration"
+    },
     "status_subtext_winver_older": "Older Windows Version",
-
-
     "status_unsupported": "WSA not installed",
     "status_unsupported_desc": "{windowsVersion} detected and WSA not found; this application depends on WSA, which is only officially supported on Windows 11",
-    "@status_unsupported_desc" : {"placeholders": {"windowsVersion": {"type": "String"}}},
+    "@status_unsupported_desc": {
+        "placeholders": {
+            "windowsVersion": {
+                "type": "String"
+            }
+        }
+    },
     "status_unauthorized": "Unauthorized",
-    "status_unauthorized_desc": "Debugging authorization was dismissed or revoked; press the first button, select 'always allow', then click on 'allow'; If no popup appears, open developer options and disable and re-enable 'USB debugging'",
+    "status_unauthorized_desc": "Android has not yet trusted this PC for ADB. Check the WSA/Android window for the “Allow USB debugging?” prompt. Select “Always allow from this computer” only if this is your trusted PC, then tap Allow. PacMan keeps the ADB connection open while waiting for approval. If no prompt appears, open Android Settings > System > Developer options, choose Revoke USB debugging authorizations, then turn USB debugging off and back on. Return to PacMan and press Reauthenticate.",
     "status_missing": "WSA not installed",
     "status_missing_desc": "WSA not found; this application depends on WSA, please install Windows Subsystem for Android (or the Amazon Appstore) from the Microsoft Store",
     "status_unknown": "Connecting",
     "status_unknown_desc": "Waiting for a WSA connection to be established...",
     "status_starting": "Starting",
-    "status_starting_desc": "WSA is starting, please stand by...",
+    "status_starting_desc": "WSA is starting. PacMan will keep checking for the Android debugging endpoint and connect automatically when it becomes available.",
     "status_arrested": "Arrested",
     "status_arrested_desc": "WSA is turned off",
     "status_offline": "Offline",
-    "status_offline_desc": "Could not establish a connection with WSA: either developer mode and USB debugging are disabled or a wrong port is specified",
+    "status_offline_desc": "WSA is running, but PacMan cannot reach its Android debugging endpoint. Check WSA Developer mode, Android USB debugging, and the current WSA IP address and port.",
     "status_disconnected": "Disconnected",
     "status_disconnected_desc": "A WSA connection could not be enstablished for unknown reasons",
     "status_connected": "Connected",
     "status_connected_desc": "Successfully connected to WSA, all systems go",
-
-
-    "screen_wsa": "WSA Package Manager",
+    "screen_wsa": "Android Management",
     "screen_settings": "Settings",
-
-
     "wsa_manage": "Android Management",
     "wsa_manage_app": "Manage Applications",
     "wsa_manage_settings": "Manage Settings",
     "wsa_manage_vpn": "Open Android VPN settings",
     "wsa_vpn_scope_note": "Android-only: Android VPN services affect apps running inside WSA, not Windows. Different providers use this permission for different purposes. Follow the provider's own instructions; do not enable Always-on VPN or connection blocking unless that provider recommends it.",
-    "wsa_vpn_apps_header": "Installed Android VPN apps",
-    "wsa_vpn_apps_description": "Find Android apps that declare a VPN service and open the selected provider. Android controls the first-use permission and the provider controls its own service. Check provider guidance before changing system-wide Android VPN options.",
-    "wsa_vpn_find_apps": "Find VPN apps",
+    "wsa_vpn_apps_header": "VPN support",
+    "wsa_vpn_apps_description": "Find Android apps that register the standard VPN service and open the selected app. Android handles its permission prompt; each app manages its own connection.",
+    "wsa_vpn_find_apps": "Find apps",
     "wsa_vpn_searching": "Searching for VPN apps...",
     "wsa_vpn_no_apps": "No installed apps declaring an Android VPN service were found. Install a compatible VPN APK, then search again.",
     "wsa_vpn_discovery_failed": "Could not search for VPN apps. Check the WSA connection and try again.",
     "wsa_vpn_settings_failed": "Could not open Android VPN settings inside WSA. Open Android Settings and go to Network & Internet, then VPN.",
     "wsa_vpn_launch_failed": "Could not open this VPN app. It may not provide a launcher activity.",
-    "wsa_vpn_connect_first": "Connect to WSA to discover and open Android VPN apps.",
-    "wsa_mystnodes_capture_report": "Capture MystNodes diagnostic",
-    "wsa_mystnodes_capturing": "Collecting Android diagnostics...",
-    "wsa_mystnodes_capture_hint": "After MystNodes closes, return here and capture the report. It reads package details and recent Android logs only; nothing is uploaded.",
-    "wsa_mystnodes_diagnostic_title": "MystNodes diagnostic report",
-    "wsa_mystnodes_copy_report": "Copy report",
-    "wsa_mystnodes_close_report": "Close",
-    "wsa_mystnodes_capture_failed": "Could not collect MystNodes diagnostics. Check the WSA connection and try again.",
-
-    
+    "wsa_vpn_connect_first": "Connect to WSA to check which installed apps provide an Android VPN service.",
     "settings_port": "WSA Port",
     "settings_ip": "WSA IP address",
     "settings_autostart": "Autostart WSA before installation",
-    "@settings_timeout" : {"placeholders": {"seconds": {"type": "String"}}},
+    "@settings_timeout": {
+        "placeholders": {
+            "seconds": {
+                "type": "String"
+            }
+        }
+    },
     "settings_timeout": "Timeout ({seconds} seconds)",
     "settings_language": "Language",
     "settings_option_generic_system": "System",
     "settings_option_generic_disabled": "Disabled",
-
-
     "theme_mode": "Theme mode",
     "theme_mode_dark": "Dark",
     "theme_mode_light": "Light",
@@ -95,24 +93,67 @@
     "theme_icon_adaptive_squircle": "Squircle",
     "theme_icon_adaptive_circle": "Circle",
     "theme_icon_adaptive_rounded_square": "Rounded Square",
-
-
     "installer_message": "Do you want to install this application?",
     "installer_info_version": "Version: {appVersion}",
-    "@installer_info_version" : {"placeholders": {"appVersion": {"type": "String"}}},
+    "@installer_info_version": {
+        "placeholders": {
+            "appVersion": {
+                "type": "String"
+            }
+        }
+    },
     "installer_info_version_change": "Version: {appVersionOld} => {appVersionNew}",
-    "@installer_info_version_change" : {"placeholders": {"appVersionOld": {"type": "String"}, "appVersionNew": {"type": "String"}}},
+    "@installer_info_version_change": {
+        "placeholders": {
+            "appVersionOld": {
+                "type": "String"
+            },
+            "appVersionNew": {
+                "type": "String"
+            }
+        }
+    },
     "installer_info_package": "Package: {appPackage}",
-    "@installer_info_package" : {"placeholders": {"appPackage": {"type": "String"}}},
+    "@installer_info_package": {
+        "placeholders": {
+            "appPackage": {
+                "type": "String"
+            }
+        }
+    },
     "installer_installing": "Installing application {appTitle}...",
-    "@installer_installing" : {"placeholders": {"appTitle": {"type": "String"}}},
+    "@installer_installing": {
+        "placeholders": {
+            "appTitle": {
+                "type": "String"
+            }
+        }
+    },
     "installer_installed": "The application {appTitle} was successfully installed",
-    "@installer_installed" : {"placeholders": {"appTitle": {"type": "String"}}},
+    "@installer_installed": {
+        "placeholders": {
+            "appTitle": {
+                "type": "String"
+            }
+        }
+    },
     "installer_fail": "The application {appTitle} was not installed",
-    "@installer_fail" : {"placeholders": {"appTitle": {"type": "String"}}},
+    "@installer_fail": {
+        "placeholders": {
+            "appTitle": {
+                "type": "String"
+            }
+        }
+    },
     "installer_error_nomsg": "The installation has failed, but no error was thrown",
     "installer_error_timeout": "Installation timed out, client has stopped waiting, but it may still be in progress in the background...",
-    "@installer_warning_dirty" : {"placeholders": {"tempDir": {"type": "String"}}},
+    "@installer_warning_dirty": {
+        "placeholders": {
+            "tempDir": {
+                "type": "String"
+            }
+        }
+    },
     "installer_warning_dirty": "A manual file cleanup is needed in directory “{tempDir}”",
     "installer_btn_starting": "Starting...",
     "installer_btn_loading": "Loading...",
@@ -124,8 +165,6 @@
     "installer_btn_dismiss": "Dismiss",
     "installer_btn_open": "Open app",
     "installer_btn_checkbox_shortcut": "Create desktop shortcut",
-
-
     "android_permission_none": "No permissions required",
     "android_permission_admin": "Manage device as administrator",
     "android_permission_admin_brick": "Remotely disable or reset device",
@@ -142,5 +181,80 @@
     "android_permission_activity_recognition": "Physical activity",
     "android_permission_sensors": "Device sensors",
     "android_permission_sensors_body": "Body sensors",
-    "android_permission_nearby_devices": "Locate nearby devices"
+    "android_permission_nearby_devices": "Locate nearby devices",
+    "@wsa_android_app_diagnose": {
+        "description": "Action to capture diagnostics for an installed Android app"
+    },
+    "wsa_android_app_diagnose": "Diagnose",
+    "@wsa_android_app_diagnostic_running": {
+        "description": "Label shown while app diagnostics are being captured"
+    },
+    "wsa_android_app_diagnostic_running": "Diagnosing...",
+    "@wsa_android_app_diagnostic_hint": {
+        "description": "Explains that the Diagnose action inspects an Android app and keeps the report local"
+    },
+    "wsa_android_app_diagnostic_hint": "Use Diagnose beside an app to inspect its package metadata and recent Android logs. Reports stay on this PC.",
+    "@wsa_android_app_diagnostic_title": {
+        "description": "Title of the Android app diagnostic report",
+        "placeholders": {
+            "packageName": {
+                "type": "String"
+            }
+        }
+    },
+    "wsa_android_app_diagnostic_title": "Android app diagnostic report — {packageName}",
+    "@wsa_android_app_diagnostic_copy": {
+        "description": "Copies the Android app diagnostic report"
+    },
+    "wsa_android_app_diagnostic_copy": "Copy report",
+    "@wsa_android_app_diagnostic_close": {
+        "description": "Closes the Android app diagnostic report"
+    },
+    "wsa_android_app_diagnostic_close": "Close",
+    "@wsa_android_app_diagnostic_failed": {
+        "description": "Shown when Android app diagnostics cannot be captured"
+    },
+    "wsa_android_app_diagnostic_failed": "Could not collect Android app diagnostics. Check the WSA connection and try again.",
+    "@wsa_installed_apps_header": {
+        "description": "Heading for the PacMan installed Android apps diagnostics list"
+    },
+    "wsa_installed_apps_header": "Installed Android apps",
+    "@wsa_installed_apps_description": {
+        "description": "Explains that the list shows user-installed Android packages and keeps system packages out"
+    },
+    "wsa_installed_apps_description": "Browse user-installed apps in WSA and run local, read-only diagnostics for any package. System packages remain available through Manage Applications.",
+    "@wsa_installed_apps_load": {
+        "description": "Button to load the installed Android apps list"
+    },
+    "wsa_installed_apps_load": "Load apps",
+    "@wsa_installed_apps_refresh": {
+        "description": "Button to refresh the installed Android apps list"
+    },
+    "wsa_installed_apps_refresh": "Refresh apps",
+    "@wsa_installed_apps_loading": {
+        "description": "Button label while the installed Android apps list is loading"
+    },
+    "wsa_installed_apps_loading": "Loading apps...",
+    "@wsa_installed_apps_empty": {
+        "description": "Shown when no user-installed Android apps are found"
+    },
+    "wsa_installed_apps_empty": "No user-installed Android apps were found.",
+    "@wsa_installed_apps_failed": {
+        "description": "Shown when the installed Android apps list could not be loaded"
+    },
+    "wsa_installed_apps_failed": "Could not list installed Android apps. Check the WSA connection and try again.",
+    "@wsa_installed_apps_filter": {
+        "description": "Placeholder for filtering the installed Android apps list by package name"
+    },
+    "wsa_installed_apps_filter": "Filter by package name",
+    "@wsa_installed_apps_filter_empty": {
+        "description": "Shown when no app matches the package-name filter"
+    },
+    "wsa_installed_apps_filter_empty": "No apps match this package filter.",
+    "btn_retrying_connection": "Retrying...",
+    "wsa_settings_opening": "Opening WSA Settings...",
+    "android_settings_opening": "Opening Android Settings...",
+    "wsa_settings_open_failed": "Could not open WSA Settings. Open it from Start and choose Windows Subsystem for Android Settings.",
+    "android_settings_open_failed": "Could not open Android Settings inside WSA. Start WSA and try again.",
+    "wsa_android_connect_first": "Connect PacMan to WSA to browse installed Android apps."
 }

@@ -11,7 +11,9 @@ void main() {
       expect(shouldReconnectWsaAdbEndpoint('host'), isTrue);
     });
 
-    test('does not reconnect a healthy or unauthorized transport automatically', () {
+    test('does not disconnect healthy or unauthorized transports automatically', () {
+      // In particular, preserve an unauthorized transport so Android's
+      // USB-debugging approval prompt is not interrupted by auto-reconnect.
       expect(shouldReconnectWsaAdbEndpoint('device'), isFalse);
       expect(shouldReconnectWsaAdbEndpoint('unauthorized'), isFalse);
     });
@@ -73,15 +75,28 @@ void main() {
       );
     });
 
-    test('reports the failed endpoint and stderr reason', () {
+    test('explains Windows connection-refused errors as an unavailable ADB listener', () {
       expect(
         describeAdbConnectFailure(
           endpoint: '127.0.0.1:58526',
           exitCode: 1,
           stdout: '',
-          stderr: 'cannot connect: connection refused',
+          stderr: 'cannot connect to 127.0.0.1:58526: No connection could be made because the target machine actively refused it. (10061)',
         ),
-        'ADB could not connect to 127.0.0.1:58526: cannot connect: connection refused',
+        'The WSA ADB endpoint 127.0.0.1:58526 refused the connection (Windows error 10061). '
+            'ADB is not listening at this address yet. This is a WSA/Android debugging connection issue.',
+      );
+    });
+
+    test('reports a generic failed endpoint and stderr reason', () {
+      expect(
+        describeAdbConnectFailure(
+          endpoint: '127.0.0.1:58526',
+          exitCode: 1,
+          stdout: '',
+          stderr: 'cannot connect: unexpected transport error',
+        ),
+        'ADB could not connect to 127.0.0.1:58526: cannot connect: unexpected transport error',
       );
     });
 
@@ -194,7 +209,7 @@ void main() {
       );
     });
 
-    test('returns to steady polling after the startup window', () {
+    test('keeps polling quickly after startup while disconnected', () {
       expect(
         isWsaStartupPending(
           startedAtMilliseconds: 100000,
@@ -203,7 +218,20 @@ void main() {
         isFalse,
       );
       expect(
-        wsaConnectionPollInterval(startupPending: false),
+        wsaConnectionPollInterval(
+          startupPending: false,
+          connected: false,
+        ),
+        const Duration(seconds: 1),
+      );
+    });
+
+    test('backs off only after a connected device is confirmed', () {
+      expect(
+        wsaConnectionPollInterval(
+          startupPending: false,
+          connected: true,
+        ),
         const Duration(seconds: 5),
       );
     });

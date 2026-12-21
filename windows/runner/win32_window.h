@@ -13,6 +13,9 @@
 // rendering and input handling
 class Win32Window {
  public:
+  // A registered system-wide message used to activate the existing manager process.
+  static UINT GetActivateExistingManagerMessage();
+
   struct Point {
     unsigned int x;
     unsigned int y;

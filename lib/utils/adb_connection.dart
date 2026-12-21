@@ -59,6 +59,13 @@ String describeAdbConnectFailure({
   final details = '$stdout $stderr'
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
+  if (RegExp(
+    r'(actively refused|connection refused|10061)',
+    caseSensitive: false,
+  ).hasMatch(details)) {
+    return 'The WSA ADB endpoint $endpoint refused the connection (Windows error 10061). '
+        'ADB is not listening at this address yet. This is a WSA/Android debugging connection issue.';
+  }
   if (details.isEmpty) {
     return 'Could not connect to $endpoint (ADB exit code $exitCode).';
   }
@@ -181,5 +188,13 @@ bool isWsaStartupPending({
       wsaStartupRetryWindow.inMilliseconds;
 }
 
-Duration wsaConnectionPollInterval({required bool startupPending}) =>
-    startupPending ? wsaStartupPollInterval : wsaSteadyPollInterval;
+/// Keep probing every second until WSA is actually reachable. Enabling the
+/// Windows or Android debugging switch can happen after the startup window,
+/// so disconnected states must never fall back to slow background polling.
+Duration wsaConnectionPollInterval({
+  required bool startupPending,
+  bool connected = false,
+}) {
+  if (startupPending || !connected) return wsaStartupPollInterval;
+  return wsaSteadyPollInterval;
+}

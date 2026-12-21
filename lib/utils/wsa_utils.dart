@@ -8,7 +8,7 @@ import 'package:wsa_pacman/windows/win_io.dart';
 import 'package:wsa_pacman/windows/win_pkg.dart';
 import 'wsa_settings_launcher.dart';
 import 'vpn_support.dart';
-import 'mystnodes_diagnostics.dart';
+import 'android_app_diagnostics.dart';
 import '../utils/string_utils.dart';
 import '../utils/regexp_utils.dart';
 
@@ -25,7 +25,8 @@ class WSAUtils {
     }
     return launched;
   }
-  static bool launchSettings() => launchApp("com.android.settings");
+  // Android Settings is part of setup; keep PacMan visible while it opens.
+  static bool launchSettings() => launch("/launch wsa://com.android.settings");
 
   /// Discovers installed packages that declare an Android VpnService.
   ///
@@ -59,58 +60,76 @@ class WSAUtils {
     if (providers.isEmpty && !explicitlyEmpty) {
       throw FormatException(
         'Android Package Manager returned output PacMan could not interpret. '
-        'Use the MystNodes diagnostic report to inspect the raw response.',
+        'Check whether this Android image supports the VPN service query.',
         output,
       );
     }
     return providers;
   }
 
-  /// Captures a local, read-only diagnostic report for the selected MystNodes
-  /// package. It never clears logcat, changes settings or uploads the report.
-  static Future<String> captureMystNodesDiagnostic({
+  /// Lists user-installed Android apps for the general app diagnostics view.
+  ///
+  /// System packages are excluded; the Android Manage Applications activity
+  /// remains available for browsing/managing the full system package set.
+  static Future<List<String>> listInstalledAndroidApps({
     required String ipAddress,
     required int port,
   }) async {
-    final results = <MystNodesDiagnosticCommandResult>[];
+    final result = await ADBUtils.shellToAddress(
+      ipAddress,
+      port,
+      'pm list packages -3',
+    );
+    if (result.exitCode != 0) {
+      final output = [
+        result.stderr?.toString() ?? '',
+        result.stdout?.toString() ?? '',
+      ].where((value) => value.trim().isNotEmpty).join(' ').trim();
+      throw StateError(output.isEmpty
+          ? 'Android Package Manager could not list installed apps (exit code ${result.exitCode}).'
+          : output);
+    }
+    return parseInstalledAndroidPackages(result.stdout?.toString() ?? '');
+  }
+
+  /// Captures read-only diagnostics for any installed Android package.
+  ///
+  /// The package name is validated before it is used in shell commands. The
+  /// installed base APK is temporarily copied for AAPT2 manifest inspection.
+  static Future<String> captureAndroidAppDiagnostic({
+    required String ipAddress,
+    required int port,
+    required String packageName,
+  }) async {
+    if (!isSafeAndroidPackageName(packageName)) {
+      throw ArgumentError.value(packageName, 'packageName', 'Invalid Android package name');
+    }
+    final results = <AndroidAppDiagnosticCommandResult>[];
 
     Future<String?> capture(
       String label,
       String command, {
       bool filterLogs = false,
-      bool filterRestrictionContext = false,
       bool filterPackageServices = false,
       int maxOutputCharacters = 2500,
     }) async {
       try {
         final result = await ADBUtils.shellToAddress(ipAddress, port, command);
-        final rawStdout = result.stdout?.toString() ?? '';
-        final selectedOutput = filterLogs
-            ? selectMystNodesRelevantLogLines(rawStdout, maxLines: 140)
-            : filterRestrictionContext
-                ? selectMystNodesRestrictionContext(rawStdout)
-                : filterPackageServices
-                    ? selectMystNodesPackageServiceMetadata(rawStdout)
-                    : rawStdout;
-        results.add(MystNodesDiagnosticCommandResult(
+        final raw = result.stdout?.toString() ?? '';
+        final selected = filterLogs
+            ? selectAndroidAppRelevantLogLines(raw, packageName: packageName)
+            : filterPackageServices
+                ? selectAndroidAppPackageServiceMetadata(raw)
+                : raw;
+        results.add(AndroidAppDiagnosticCommandResult(
           label: label,
           exitCode: result.exitCode,
-          stdout: limitMystNodesDiagnosticSection(
-            selectedOutput,
-            maxCharacters: maxOutputCharacters,
-          ),
-          stderr: limitMystNodesDiagnosticSection(
-            result.stderr?.toString() ?? '',
-            maxCharacters: 1200,
-          ),
+          stdout: limitAndroidDiagnosticSection(selected, maxCharacters: maxOutputCharacters),
+          stderr: limitAndroidDiagnosticSection(result.stderr?.toString() ?? '', maxCharacters: 1200),
         ));
-        return result.exitCode == 0 ? rawStdout : null;
+        return result.exitCode == 0 ? raw : null;
       } catch (error) {
-        results.add(MystNodesDiagnosticCommandResult(
-          label: label,
-          exitCode: -1,
-          stderr: error.toString(),
-        ));
+        results.add(AndroidAppDiagnosticCommandResult(label: label, exitCode: -1, stderr: error.toString()));
         return null;
       }
     }
@@ -119,38 +138,26 @@ class WSAUtils {
     await capture('Android SDK level', 'getprop ro.build.version.sdk');
     await capture('Android CPU ABI', 'getprop ro.product.cpu.abi');
     await capture('Android supported ABIs', 'getprop ro.product.cpu.abilist');
-    final apkPathOutput = await capture(
-      'Installed MystNodes APK paths',
-      'pm path $mystNodesPackageName',
-    );
-    final remoteBaseApk = extractMystNodesBaseApkPath(apkPathOutput ?? '');
+
+    final apkPaths = await capture('Installed app APK paths', 'pm path $packageName');
+    final remoteBaseApk = extractAndroidBaseApkPath(apkPaths ?? '');
     if (remoteBaseApk == null) {
-      results.add(const MystNodesDiagnosticCommandResult(
-        label: 'Installed MystNodes APK manifest inspection',
+      results.add(const AndroidAppDiagnosticCommandResult(
+        label: 'Installed app base APK manifest inspection',
         exitCode: -1,
         stderr: 'Could not identify a safe base.apk path from Package Manager output; manifest inspection was skipped.',
       ));
     } else {
-      Directory? temporaryDirectory;
+      Directory? temp;
       try {
-        temporaryDirectory = await Directory.systemTemp.createTemp(
-          'wsa-pacman-mystnodes-',
-        );
-        final localApk = File(
-          '${temporaryDirectory.path}${Platform.pathSeparator}mystnodes-base.apk',
-        );
-        final pull = await ADBUtils.pullToAddress(
-          ipAddress,
-          port,
-          remoteBaseApk,
-          localApk.path,
-        );
-        final localApkExists = await localApk.exists();
-        if (pull.exitCode != 0 || !localApkExists) {
-          results.add(MystNodesDiagnosticCommandResult(
-            label: 'Installed MystNodes APK merged manifest inspection (local temporary copy)',
+        temp = await Directory.systemTemp.createTemp('wsa-pacman-app-diagnostics-');
+        final localApk = File('${temp.path}${Platform.pathSeparator}base.apk');
+        final pull = await ADBUtils.pullToAddress(ipAddress, port, remoteBaseApk, localApk.path);
+        if (pull.exitCode != 0 || !await localApk.exists()) {
+          results.add(AndroidAppDiagnosticCommandResult(
+            label: 'Installed app base APK manifest inspection (local temporary copy)',
             exitCode: pull.exitCode == 0 ? -1 : pull.exitCode,
-            stderr: limitMystNodesDiagnosticSection(
+            stderr: limitAndroidDiagnosticSection(
               '${pull.stderr ?? ''} ${pull.stdout ?? ''} APK copy was not available; no manifest was inspected.',
               maxCharacters: 1600,
             ),
@@ -158,43 +165,33 @@ class WSAUtils {
         } else {
           final manifest = await Process.run(
             '${Env.TOOLS_DIR}aapt2.exe',
-            [
-              'dump',
-              'xmltree',
-              '--file',
-              'AndroidManifest.xml',
-              localApk.path,
-            ],
+            ['dump', 'xmltree', '--file', 'AndroidManifest.xml', localApk.path],
           );
-          final manifestOutput = manifest.stdout?.toString() ?? '';
-          results.add(MystNodesDiagnosticCommandResult(
-            label: 'Installed MystNodes base APK merged AndroidManifest.xml service declarations (AAPT2)',
+          results.add(AndroidAppDiagnosticCommandResult(
+            label: 'Installed app base APK manifest service declarations (AAPT2)',
             exitCode: manifest.exitCode,
-            stdout: limitMystNodesDiagnosticSection(
+            stdout: limitAndroidDiagnosticSection(
               manifest.exitCode == 0
-                  ? selectMystNodesApkManifestServiceEntries(manifestOutput)
+                  ? selectAndroidAppApkManifestServiceEntries(manifest.stdout?.toString() ?? '')
                   : '[AAPT2 could not inspect the installed base APK manifest; service declarations are inconclusive.]',
               maxCharacters: 6500,
             ),
-            stderr: limitMystNodesDiagnosticSection(
-              manifest.stderr?.toString() ?? '',
-              maxCharacters: 1600,
-            ),
+            stderr: limitAndroidDiagnosticSection(manifest.stderr?.toString() ?? '', maxCharacters: 1600),
           ));
         }
       } catch (_) {
-        results.add(const MystNodesDiagnosticCommandResult(
-          label: 'Installed MystNodes APK merged manifest inspection (local temporary copy)',
+        results.add(const AndroidAppDiagnosticCommandResult(
+          label: 'Installed app base APK manifest inspection (local temporary copy)',
           exitCode: -1,
-          stderr: 'The local APK manifest inspection could not complete. No MystNodes data or settings were changed.',
+          stderr: 'The local APK manifest inspection could not complete. No Android app data or settings were changed.',
         ));
       } finally {
-        if (temporaryDirectory != null && await temporaryDirectory.exists()) {
+        if (temp != null && await temp.exists()) {
           try {
-            await temporaryDirectory.delete(recursive: true);
-          } catch (error) {
-            results.add(MystNodesDiagnosticCommandResult(
-              label: 'Temporary MystNodes APK cleanup',
+            await temp.delete(recursive: true);
+          } catch (_) {
+            results.add(const AndroidAppDiagnosticCommandResult(
+              label: 'Temporary APK cleanup',
               exitCode: -1,
               stderr: 'PacMan could not remove its temporary APK inspection folder automatically. No app data was changed.',
             ));
@@ -202,85 +199,172 @@ class WSAUtils {
         }
       }
     }
-    await capture(
-      'Android system VPN consent package APK paths',
-      'pm path com.android.vpndialogs',
-    );
-    await capture(
-      'Android VPN consent component registration and enabled state',
-      "dumpsys package com.android.vpndialogs | grep -i -C 4 -E 'enabled|ConfirmDialog|VpnConfirm|versionName'",
-      maxOutputCharacters: 3500,
-    );
-    await capture(
-      'Android VPN consent package UID (read-only)',
-      'cmd package list packages -U com.android.vpndialogs',
-      maxOutputCharacters: 800,
-    );
-    await capture(
-      'Installed MystNodes package UID (read-only)',
-      'cmd package list packages -U $mystNodesPackageName',
-      maxOutputCharacters: 800,
-    );
-    await capture(
-      'Android VPN consent package identity and CONTROL_VPN permission (read-only)',
-      "dumpsys package com.android.vpndialogs | grep -i -C 3 -E 'userId=|sharedUser|CONTROL_VPN|grantedPermissions|privateFlags|SYSTEM|PRIVILEGED'",
-      maxOutputCharacters: 2400,
-    );
 
+    await capture('Installed app package UID (read-only)', 'cmd package list packages -U $packageName', maxOutputCharacters: 800);
     await capture(
-      'Android VPN consent activity resolution',
-      'cmd package resolve-activity --brief -n com.android.vpndialogs/.ConfirmDialog',
-      maxOutputCharacters: 1500,
-    );
-    await capture(
-      'Existing Android Always-on VPN package (read-only)',
-      'settings get secure always_on_vpn_app',
-      maxOutputCharacters: 500,
-    );
-    await capture(
-      'Android user VPN restriction source and context (read-only)',
-      'dumpsys user',
-      filterRestrictionContext: true,
-      maxOutputCharacters: 3000,
-    );
-    await capture(
-      'Android device and profile policy owners (read-only)',
-      'cmd device_policy list-owners',
-      maxOutputCharacters: 1500,
-    );
-    await capture(
-      'Android device policy VPN restriction context (read-only)',
-      "dumpsys device_policy | grep -i -C 5 -E 'Device Owner:|Profile Owner|admin=ComponentInfo|no_config_vpn|vpn'",
+      'Installed app version, ABI and signing metadata (read-only)',
+      "dumpsys package $packageName | grep -i -C 4 -E 'versionName|versionCode|primaryCpuAbi|secondaryCpuAbi|signing|signatures|firstInstallTime|installSource'",
       maxOutputCharacters: 3500,
     );
     await capture(
-      'Installed MystNodes package version and identity metadata',
-      "dumpsys package $mystNodesPackageName | grep -i -C 4 -E 'versionName|versionCode|primaryCpuAbi|secondaryCpuAbi|signing|signatures|firstInstallTime|installSource'",
-      maxOutputCharacters: 3500,
-    );
-    await capture(
-      'Complete MystNodes service and VPN component declarations (read-only)',
-      'dumpsys package $mystNodesPackageName',
+      'Installed app service and component declarations (read-only)',
+      'dumpsys package $packageName',
       filterPackageServices: true,
       maxOutputCharacters: 5000,
     );
-    await capture(
+    final vpnServicesQuery = await capture(
       'Device-wide Android VPN service query (supported Package Manager syntax)',
       'cmd package query-services --brief --components -a android.net.VpnService',
-    );
-    await capture(
-      'Recent MystNodes process exit history',
-      'dumpsys activity exit-info $mystNodesPackageName',
-      maxOutputCharacters: 3000,
-    );
-    await capture(
-      'Recent MystNodes VPN-consent, policy and app-lifecycle logs (filtered)',
-      r'''logcat -d -v threadtime -t 4000 | grep -i -E 'network\.mysterium\.provider|MystNodes|VpnService|VpnManager|VpnDialogs|VpnConfirm|com\.android\.vpndialogs|ConfirmDialog|BIND_VPN_SERVICE|no_config_vpn|DISALLOW_CONFIG_VPN|AndroidRuntime|FATAL EXCEPTION|Permission Denial|SecurityException|DevicePolicyManager|ActivityTaskManager|ActivityManager|ActivityResult|resultCode' | tail -n 180''',
-      maxOutputCharacters: 7000,
+      maxOutputCharacters: 2500,
     );
 
-    return buildMystNodesDiagnosticReport(
+    // Gather consent-path evidence only for a discovered VPN provider, or when
+    // the query failed and the provider status is therefore unknown.
+    final parsedVpnServices = vpnServicesQuery == null
+        ? const <VpnProvider>[]
+        : parseVpnServiceQuery(vpnServicesQuery);
+    final queryExplicitlyEmpty = vpnServicesQuery != null &&
+        RegExp(r'no services found|no matching services', caseSensitive: false)
+            .hasMatch(vpnServicesQuery);
+    final vpnProviderStatusUnknown = vpnServicesQuery == null ||
+        (parsedVpnServices.isEmpty && !queryExplicitlyEmpty);
+    final targetIsVpnProvider = parsedVpnServices
+        .any((provider) => provider.packageName == packageName);
+    if (vpnProviderStatusUnknown || targetIsVpnProvider) {
+      await capture('Current Android user ID (read-only)', 'am get-current-user', maxOutputCharacters: 300);
+      await capture(
+        'Android VPN consent package UID (read-only)',
+        'cmd package list packages -U com.android.vpndialogs',
+        maxOutputCharacters: 500,
+      );
+      await capture(
+        'Android VPN consent package identity and permissions (read-only)',
+        "dumpsys package com.android.vpndialogs | grep -i -C 3 -E 'userId=|appId|sharedUser|codePath|pkgFlags|privateFlags|privileged|CONTROL_VPN|ConfirmDialog|signing|signatures'",
+        maxOutputCharacters: 3000,
+      );
+      await capture('Android build fingerprint (read-only)', 'getprop ro.build.fingerprint', maxOutputCharacters: 1200);
+      await capture('Android build incremental version (read-only)', 'getprop ro.build.version.incremental', maxOutputCharacters: 500);
+      await capture('Android security patch level (read-only)', 'getprop ro.build.version.security_patch', maxOutputCharacters: 300);
+
+      final consentPaths = await capture(
+        'Android VPN consent system APK paths (read-only)',
+        'pm path com.android.vpndialogs',
+        maxOutputCharacters: 800,
+      );
+      final consentPath = extractAndroidSystemApkPath(consentPaths ?? '');
+      if (consentPath == null) {
+        results.add(const AndroidAppDiagnosticCommandResult(
+          label: 'Android VPN consent APK manifest (AAPT2)',
+          exitCode: -1,
+          stderr: 'Package Manager did not return exactly one APK path under an approved system app partition.',
+        ));
+      } else {
+        Directory? temp;
+        try {
+          temp = await Directory.systemTemp.createTemp('wsa-pacman-vpn-consent-');
+          final localApk = File('${temp.path}${Platform.pathSeparator}vpn-dialogs.apk');
+          final pull = await ADBUtils.pullSystemApkToAddress(ipAddress, port, consentPath, localApk.path);
+          if (pull.exitCode != 0 || !await localApk.exists()) {
+            results.add(AndroidAppDiagnosticCommandResult(
+              label: 'Android VPN consent APK manifest (AAPT2)',
+              exitCode: pull.exitCode == 0 ? -1 : pull.exitCode,
+              stderr: limitAndroidDiagnosticSection(
+                '${pull.stderr ?? ''} ${pull.stdout ?? ''} System APK copy failed; no permissions were changed.',
+                maxCharacters: 1600,
+              ),
+            ));
+          } else {
+            final result = await Process.run(
+              '${Env.TOOLS_DIR}aapt2.exe',
+              ['dump', 'xmltree', '--file', 'AndroidManifest.xml', localApk.path],
+            );
+            results.add(AndroidAppDiagnosticCommandResult(
+              label: 'Android VPN consent APK manifest (AAPT2)',
+              exitCode: result.exitCode,
+              stdout: limitAndroidDiagnosticSection(
+                result.exitCode == 0
+                    ? selectAndroidVpnConsentApkManifest(result.stdout?.toString() ?? '')
+                    : '[AAPT2 could not parse the system VPN consent APK manifest.]',
+                maxCharacters: 5000,
+              ),
+              stderr: limitAndroidDiagnosticSection(result.stderr?.toString() ?? '', maxCharacters: 1400),
+            ));
+          }
+        } catch (_) {
+          results.add(const AndroidAppDiagnosticCommandResult(
+            label: 'Android VPN consent APK manifest (AAPT2)',
+            exitCode: -1,
+            stderr: 'Read-only system APK copy or local manifest inspection failed; no Android settings were changed.',
+          ));
+        } finally {
+          if (temp != null && await temp.exists()) {
+            try {
+              await temp.delete(recursive: true);
+            } catch (_) {
+              results.add(const AndroidAppDiagnosticCommandResult(
+                label: 'VPN consent temporary APK cleanup',
+                exitCode: -1,
+                stderr: 'Temporary VPN consent APK folder could not be removed automatically.',
+              ));
+            }
+          }
+        }
+      }
+
+      await capture(
+        'Android VPN consent package signing metadata (read-only)',
+        "dumpsys package com.android.vpndialogs | grep -i -C 5 -E 'Signing|signatures|SigningInfo|SigningDetails|keyset|certificate|digest|codePath|versionName|versionCode|sharedUser|userId|privateFlags|pkgFlags' || true",
+        maxOutputCharacters: 3500,
+      );
+      await capture(
+        'Android VPN consent CONTROL_VPN permission (read-only)',
+        'cmd package check-permission android.permission.CONTROL_VPN com.android.vpndialogs',
+        maxOutputCharacters: 500,
+      );
+      await capture(
+        'Provider ACTIVATE_VPN AppOp state (read-only)',
+        'cmd appops get $packageName ACTIVATE_VPN',
+        maxOutputCharacters: 1000,
+      );
+      await capture(
+        'Android user VPN configuration restrictions (read-only)',
+        "dumpsys user | grep -i -C 5 -E 'no_config_vpn|DISALLOW_CONFIG_VPN|restriction|base|local|global' || true",
+        maxOutputCharacters: 4000,
+      );
+      await capture(
+        'Android device/profile policy owners (read-only)',
+        'cmd device_policy list-owners',
+        maxOutputCharacters: 1200,
+      );
+      await capture(
+        'Android device policy VPN restriction context (read-only)',
+        "dumpsys device_policy | grep -i -C 3 -E 'no_config_vpn|DISALLOW_CONFIG_VPN|device owner|profile owner|local.*restriction|global.*restriction' || true",
+        maxOutputCharacters: 3000,
+      );
+      await capture(
+        'Android VPN manager state (read-only)',
+        'dumpsys vpn',
+        maxOutputCharacters: 4000,
+      );
+    }
+    await capture(
+      'Android VPN consent component registration and enabled state',
+      "dumpsys package com.android.vpndialogs | grep -i -C 3 -E 'enabled|ConfirmDialog|VpnConfirm|versionName'",
+      maxOutputCharacters: 2500,
+    );
+    await capture('Existing Android Always-on VPN package (read-only)', 'settings get secure always_on_vpn_app', maxOutputCharacters: 500);
+    await capture('Recent app process exit history (read-only)', 'dumpsys activity exit-info $packageName', maxOutputCharacters: 3000);
+
+    final packagePattern = packageName.replaceAll('.', r'\.');
+    await capture(
+      'Recent package, VPN consent and AppOps logs (filtered)',
+      "logcat -d -v threadtime -t 4000 | grep -i -E '$packagePattern|VpnService|VpnManager|VpnDialogs|VpnConfirm|com\\.android\\.vpndialogs|ConfirmDialog|BIND_VPN_SERVICE|android\\.net\\.VpnService|AndroidRuntime|FATAL EXCEPTION|Permission Denial|SecurityException|AppOps|Bad call made by uid|does not belong to uid|ACTIVATE_VPN|CONTROL_VPN|no_config_vpn|DISALLOW_CONFIG_VPN|ForegroundService|RemoteServiceException|ActivityTaskManager|ActivityManager|PackageManager|Process .* has died|Killing ' | tail -n 220",
+      filterLogs: true,
+      maxOutputCharacters: 9000,
+    );
+    return buildAndroidAppDiagnosticReport(
       capturedAt: DateTime.now(),
+      packageName: packageName,
       commands: results,
     );
   }
@@ -345,14 +429,16 @@ class WSAUtils {
       buildAndroidSettingsFallbackCommand(),
     );
   }
-  static bool launchDeveloperSettings() => launch("/deeplink wsa-client://developer-settings");
+  // WSA Developer Mode is controlled in the Windows-side WSA Settings app.
+  // Resolve and open that app asynchronously so the UI remains responsive.
+  static Future<bool> launchDeveloperSettings() => launchWsaSettings();
 
   /// Opens the installed Windows Subsystem for Android Settings app.
   ///
   /// Resolve its AUMID from the Start Apps catalog instead of hard-coding a
   /// version-specific application ID. This only opens Settings; it does not
   /// modify Developer Mode or any Android debugging preference.
-  static bool launchWsaSettings() {
+  static Future<bool> launchWsaSettings() async {
     const command = r"""
 $entries = @(Get-StartApps | Where-Object {
   $_.AppID -like 'MicrosoftCorporationII.WindowsSubsystemForAndroid_*!*'
@@ -367,7 +453,7 @@ exit 2
 """;
 
     try {
-      final result = Process.runSync(
+      final result = await Process.run(
         Env.POWERSHELL,
         [
           "-NoLogo",
@@ -376,7 +462,7 @@ exit 2
           "-Command",
           command,
         ],
-      );
+      ).timeout(const Duration(seconds: 5));
       if (result.exitCode != 0) return false;
 
       final appId = parseWsaSettingsAppId(result.stdout?.toString() ?? '');
@@ -451,11 +537,30 @@ extension ADBUtils on Future<ProcessResult> {
     String remotePath,
     String localPath,
   ) {
-    if (!isSafeMystNodesBaseApkPath(remotePath)) {
+    if (!isSafeAndroidBaseApkPath(remotePath)) {
       return Future.error(ArgumentError.value(
         remotePath,
         'remotePath',
         'Only an installed Android base APK path can be pulled for local manifest inspection',
+      ));
+    }
+    return _withDevice(
+      _toName(ipAddress, port),
+      'pull',
+      args: [remotePath, localPath],
+    );
+  }
+  static Future<ProcessResult> pullSystemApkToAddress(
+    String ipAddress,
+    int port,
+    String remotePath,
+    String localPath,
+  ) {
+    if (!isSafeAndroidSystemApkPath(remotePath)) {
+      return Future.error(ArgumentError.value(
+        remotePath,
+        'remotePath',
+        'Only APK paths under approved Android system app partitions can be pulled',
       ));
     }
     return _withDevice(
