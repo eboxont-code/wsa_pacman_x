@@ -11,7 +11,9 @@ void main() {
       expect(shouldReconnectWsaAdbEndpoint('host'), isTrue);
     });
 
-    test('does not reconnect a healthy or unauthorized transport automatically', () {
+    test('does not disconnect healthy or unauthorized transports automatically', () {
+      // In particular, preserve an unauthorized transport so Android's
+      // USB-debugging approval prompt is not interrupted by auto-reconnect.
       expect(shouldReconnectWsaAdbEndpoint('device'), isFalse);
       expect(shouldReconnectWsaAdbEndpoint('unauthorized'), isFalse);
     });

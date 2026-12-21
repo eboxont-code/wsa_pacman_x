@@ -40,7 +40,7 @@ import 'dart:async';
 import 'theme.dart';
 
 const String appTitle = 'WSA PacMan';
-const String appVersion = '1.5.2';
+const String appVersion = '1.5.3';
 
 
 class WSAStatusAlert {
@@ -220,7 +220,9 @@ class WSAPeriodicConnector {
           GState.adbConnectionDiagnostic.update((_) =>
               'ADB reports ${wsaEndpoint.serial} as unauthorized. The Android authorization prompt may need approval.');
           status = ConnectionStatus.UNAUTHORIZED;
-          if (prevStatus == ConnectionStatus.UNKNOWN) reconnect();
+          // Keep the transport alive while Android displays its USB-debugging
+          // trust prompt. Disconnecting here can dismiss the user's approval
+          // dialog; only an explicit Reauthenticate click should reset it.
           break;
         case 'offline':
           GState.adbConnectionDiagnostic.update((_) =>

@@ -38,7 +38,7 @@
         }
     },
     "status_unauthorized": "Unauthorized",
-    "status_unauthorized_desc": "Debugging authorization was dismissed or revoked; press the first button, select 'always allow', then click on 'allow'; If no popup appears, open developer options and disable and re-enable 'USB debugging'",
+    "status_unauthorized_desc": "Android has not yet trusted this PC for ADB. Check the WSA/Android window for the “Allow USB debugging?” prompt. Select “Always allow from this computer” only if this is your trusted PC, then tap Allow. PacMan keeps the ADB connection open while waiting for approval. If no prompt appears, open Android Settings > System > Developer options, choose Revoke USB debugging authorizations, then turn USB debugging off and back on. Return to PacMan and press Reauthenticate.",
     "status_missing": "WSA not installed",
     "status_missing_desc": "WSA not found; this application depends on WSA, please install Windows Subsystem for Android (or the Amazon Appstore) from the Microsoft Store",
     "status_unknown": "Connecting",

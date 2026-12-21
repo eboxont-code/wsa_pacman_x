@@ -162,6 +162,14 @@ class _ScreenWSAState extends State<ScreenWSA> {
                             : lang.btn_auth),
                       ),
                       Button(
+                        onPressed: _openingAndroidSettings
+                            ? null
+                            : _openAndroidSettings,
+                        child: Text(_openingAndroidSettings
+                            ? lang.android_settings_opening
+                            : lang.btn_open_android_settings),
+                      ),
+                      Button(
                         onPressed: _openingWsaSettings ? null : _openWsaSettings,
                         child: Text(_openingWsaSettings
                             ? lang.wsa_settings_opening
