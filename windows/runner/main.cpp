@@ -62,7 +62,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     if (manager_instance_mutex != nullptr &&
         mutex_error == ERROR_ALREADY_EXISTS) {
       ::PostMessageW(HWND_BROADCAST,
-                     Win32Window::kActivateExistingManagerMessage, 0, 0);
+                     Win32Window::GetActivateExistingManagerMessage(), 0, 0);
       ::CloseHandle(manager_instance_mutex);
       ::CoUninitialize();
       return EXIT_SUCCESS;

@@ -48,6 +48,60 @@ class _ScreenWSAState extends State<ScreenWSA> {
   final values = ['Blue', 'Green', 'Yellow', 'Red'];
   String? comboBoxValue;
 
+  bool _openingWsaSettings = false;
+  bool _openingAndroidSettings = false;
+  bool _retryingConnection = false;
+  String? _setupActionError;
+
+  Future<void> _openWsaSettings() async {
+    if (_openingWsaSettings) return;
+    setState(() {
+      _openingWsaSettings = true;
+      _setupActionError = null;
+    });
+    final opened = await WSAUtils.launchDeveloperSettings();
+    if (!mounted) return;
+    setState(() {
+      _openingWsaSettings = false;
+      if (!opened) {
+        _setupActionError =
+            AppLocalizations.of(context)!.wsa_settings_open_failed;
+      }
+    });
+  }
+
+  Future<void> _openAndroidSettings() async {
+    if (_openingAndroidSettings) return;
+    setState(() {
+      _openingAndroidSettings = true;
+      _setupActionError = null;
+    });
+    // Let Flutter paint the busy state before invoking the Windows launcher.
+    await Future<void>.delayed(Duration.zero);
+    final opened = WSAUtils.launchSettings();
+    if (!mounted) return;
+    setState(() {
+      _openingAndroidSettings = false;
+      if (!opened) {
+        _setupActionError =
+            AppLocalizations.of(context)!.android_settings_open_failed;
+      }
+    });
+  }
+
+  Future<void> _retryConnection() async {
+    if (_retryingConnection) return;
+    setState(() {
+      _retryingConnection = true;
+      _setupActionError = null;
+    });
+    try {
+      await WSAPeriodicConnector.reconnect();
+    } finally {
+      if (mounted) setState(() => _retryingConnection = false);
+    }
+  }
+
   DateTime date = DateTime.now();
 
   @override
@@ -85,14 +139,34 @@ class _ScreenWSAState extends State<ScreenWSA> {
                       padding: const EdgeInsets.only(top: 5.0),
                       child: Text(lang.offline_developer_mode_help),
                     ),
+                  if (_setupActionError != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6.0),
+                      child: Text(
+                        _setupActionError!,
+                        style: TextStyle(
+                          color: FluentTheme.of(context).accentColor,
+                        ),
+                      ),
+                    ),
                   if (connectionStatus.type == ConnectionStatus.ARRESTED) ...[
                     const SizedBox(height: 8.0),
                     Button(child: Text(lang.btn_boot), onPressed: () => WSAUtils.launch())
                   ] else if (connectionStatus.type == ConnectionStatus.UNAUTHORIZED) ...[
                     const SizedBox(height: 8.0),
                     Wrap(spacing: 10.0, children: [
-                      Button(child: Text(lang.btn_auth), onPressed: () => WSAPeriodicConnector.reconnect()),
-                      Button(child: Text(lang.btn_dev_settings), onPressed: () => WSAUtils.launchDeveloperSettings())
+                      Button(
+                        onPressed: _retryingConnection ? null : _retryConnection,
+                        child: Text(_retryingConnection
+                            ? lang.btn_retrying_connection
+                            : lang.btn_auth),
+                      ),
+                      Button(
+                        onPressed: _openingWsaSettings ? null : _openWsaSettings,
+                        child: Text(_openingWsaSettings
+                            ? lang.wsa_settings_opening
+                            : lang.btn_open_wsa_settings),
+                      )
                     ])
                   ],
                 ],
@@ -102,16 +176,25 @@ class _ScreenWSAState extends State<ScreenWSA> {
               action: connectionStatus.type == ConnectionStatus.OFFLINE
                   ? Wrap(spacing: 10.0, children: [
                       Button(
-                        child: Text(lang.btn_open_wsa_settings),
-                        onPressed: () => WSAUtils.launchDeveloperSettings(),
+                        onPressed: _openingWsaSettings ? null : _openWsaSettings,
+                        child: Text(_openingWsaSettings
+                            ? lang.wsa_settings_opening
+                            : lang.btn_open_wsa_settings),
                       ),
                       Button(
-                        child: Text(lang.btn_open_android_settings),
-                        onPressed: () => WSAUtils.launchSettings(),
+                        onPressed: _openingAndroidSettings
+                            ? null
+                            : _openAndroidSettings,
+                        child: Text(_openingAndroidSettings
+                            ? lang.android_settings_opening
+                            : lang.btn_open_android_settings),
                       ),
                       Button(
-                        child: Text(lang.btn_retry_connection),
-                        onPressed: () => WSAPeriodicConnector.reconnect(),
+                        onPressed:
+                            _retryingConnection ? null : _retryConnection,
+                        child: Text(_retryingConnection
+                            ? lang.btn_retrying_connection
+                            : lang.btn_retry_connection),
                       ),
                     ])
                   : null,

@@ -82,7 +82,7 @@ void main() {
           stderr: 'cannot connect to 127.0.0.1:58526: No connection could be made because the target machine actively refused it. (10061)',
         ),
         'The WSA ADB endpoint 127.0.0.1:58526 refused the connection (Windows error 10061). '
-            'ADB is not listening at this address yet. This is a WSA/debugging connection issue, not a VPN error.',
+            'ADB is not listening at this address yet. This is a WSA/Android debugging connection issue.',
       );
     });
 

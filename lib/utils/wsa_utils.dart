@@ -25,7 +25,8 @@ class WSAUtils {
     }
     return launched;
   }
-  static bool launchSettings() => launchApp("com.android.settings");
+  // Android Settings is part of setup; keep PacMan visible while it opens.
+  static bool launchSettings() => launch("/launch wsa://com.android.settings");
 
   /// Discovers installed packages that declare an Android VpnService.
   ///
@@ -428,14 +429,16 @@ class WSAUtils {
       buildAndroidSettingsFallbackCommand(),
     );
   }
-  static bool launchDeveloperSettings() => launch("/deeplink wsa-client://developer-settings");
+  // WSA Developer Mode is controlled in the Windows-side WSA Settings app.
+  // Resolve and open that app asynchronously so the UI remains responsive.
+  static Future<bool> launchDeveloperSettings() => launchWsaSettings();
 
   /// Opens the installed Windows Subsystem for Android Settings app.
   ///
   /// Resolve its AUMID from the Start Apps catalog instead of hard-coding a
   /// version-specific application ID. This only opens Settings; it does not
   /// modify Developer Mode or any Android debugging preference.
-  static bool launchWsaSettings() {
+  static Future<bool> launchWsaSettings() async {
     const command = r"""
 $entries = @(Get-StartApps | Where-Object {
   $_.AppID -like 'MicrosoftCorporationII.WindowsSubsystemForAndroid_*!*'
@@ -450,7 +453,7 @@ exit 2
 """;
 
     try {
-      final result = Process.runSync(
+      final result = await Process.run(
         Env.POWERSHELL,
         [
           "-NoLogo",
@@ -459,7 +462,7 @@ exit 2
           "-Command",
           command,
         ],
-      );
+      ).timeout(const Duration(seconds: 5));
       if (result.exitCode != 0) return false;
 
       final appId = parseWsaSettingsAppId(result.stdout?.toString() ?? '');

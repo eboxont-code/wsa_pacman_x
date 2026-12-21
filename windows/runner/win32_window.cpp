@@ -317,6 +317,12 @@ class WindowClassRegistrar {
 
 WindowClassRegistrar* WindowClassRegistrar::instance_ = nullptr;
 
+UINT Win32Window::GetActivateExistingManagerMessage() {
+  static const UINT message =
+      RegisterWindowMessageW(L"WSA.PacMan.ActivateExistingManager.1");
+  return message;
+}
+
 const wchar_t* WindowClassRegistrar::GetWindowClass() {
   if (!class_registered_) {
     WNDCLASS window_class{};
@@ -419,7 +425,7 @@ Win32Window::MessageHandler(HWND hwnd,
                             UINT const message,
                             WPARAM const wparam,
                             LPARAM const lparam) noexcept {
-  if (message == kActivateExistingManagerMessage && close_to_tray_ &&
+  if (message == GetActivateExistingManagerMessage() && close_to_tray_ &&
       !exit_requested_) {
     ShowFromTray();
     return 0;

@@ -13,11 +13,11 @@
     "locale_system": "System",
     "btn_boot": "Turn on",
     "btn_auth": "Reauthenticate",
-    "btn_dev_settings": "Open WSA developer settings",
-    "btn_open_wsa_settings": "Open WSA developer settings",
+    "btn_dev_settings": "Open WSA Settings",
+    "btn_open_wsa_settings": "Open WSA Settings",
     "btn_open_android_settings": "Open Android Settings",
     "btn_retry_connection": "Retry connection",
-    "offline_developer_mode_help": "Two separate settings must be enabled:\n1. Open WSA developer settings and, under Advanced settings, turn Developer mode on.\n2. Use Open Android Settings to open the Android Settings app inside WSA (not Windows Settings). Go to System > Developer options and turn USB debugging on. If Developer options is missing, open About device and tap Build number seven times.\n3. Return to PacMan (use its tray icon if the window is hidden) and press Retry connection. When Android shows the USB debugging authorization prompt, allow this computer. Choose Always allow only if this is your trusted PC.\n\nPacMan will not silently change these security settings. If both are already enabled, compare the IP address and port shown in WSA Settings with the endpoint in the ADB error; it may have changed.",
+    "offline_developer_mode_help": "Two Android debugging switches may be required:\\n1. Open WSA Settings, choose Advanced settings, and turn Developer mode on.\\n2. Open Android Settings inside WSA, then go to System > Developer options and turn USB debugging on. If Developer options is missing, open About device and tap Build number seven times.\\n3. Return to PacMan and press Retry connection. When Android shows the USB debugging authorization prompt, allow this PC. Choose Always allow only if this is your trusted PC.\\n\\nPacMan will not silently change these security settings. If both are already enabled, compare the IP address and port shown in WSA Settings with the endpoint in the connection error; it may have changed.",
     "btn_switch_on": "On",
     "btn_switch_off": "Off",
     "@status_subtext_winver_10": {
@@ -53,22 +53,22 @@
     "status_disconnected_desc": "A WSA connection could not be enstablished for unknown reasons",
     "status_connected": "Connected",
     "status_connected_desc": "Successfully connected to WSA, all systems go",
-    "screen_wsa": "WSA Package Manager",
+    "screen_wsa": "Android Management",
     "screen_settings": "Settings",
     "wsa_manage": "Android Management",
     "wsa_manage_app": "Manage Applications",
     "wsa_manage_settings": "Manage Settings",
     "wsa_manage_vpn": "Open Android VPN settings",
     "wsa_vpn_scope_note": "Android-only: Android VPN services affect apps running inside WSA, not Windows. Different providers use this permission for different purposes. Follow the provider's own instructions; do not enable Always-on VPN or connection blocking unless that provider recommends it.",
-    "wsa_vpn_apps_header": "Installed Android VPN apps",
-    "wsa_vpn_apps_description": "Find Android apps that declare a VPN service and open the selected provider. Android controls the first-use permission and the provider controls its own service. Check provider guidance before changing system-wide Android VPN options.",
-    "wsa_vpn_find_apps": "Find VPN apps",
+    "wsa_vpn_apps_header": "VPN support",
+    "wsa_vpn_apps_description": "Find Android apps that register the standard VPN service and open the selected app. Android handles its permission prompt; each app manages its own connection.",
+    "wsa_vpn_find_apps": "Find apps",
     "wsa_vpn_searching": "Searching for VPN apps...",
     "wsa_vpn_no_apps": "No installed apps declaring an Android VPN service were found. Install a compatible VPN APK, then search again.",
     "wsa_vpn_discovery_failed": "Could not search for VPN apps. Check the WSA connection and try again.",
     "wsa_vpn_settings_failed": "Could not open Android VPN settings inside WSA. Open Android Settings and go to Network & Internet, then VPN.",
     "wsa_vpn_launch_failed": "Could not open this VPN app. It may not provide a launcher activity.",
-    "wsa_vpn_connect_first": "Connect to WSA to discover and open Android VPN apps.",
+    "wsa_vpn_connect_first": "Connect to WSA to check which installed apps provide an Android VPN service.",
     "settings_port": "WSA Port",
     "settings_ip": "WSA IP address",
     "settings_autostart": "Autostart WSA before installation",
@@ -215,7 +215,6 @@
         "description": "Shown when Android app diagnostics cannot be captured"
     },
     "wsa_android_app_diagnostic_failed": "Could not collect Android app diagnostics. Check the WSA connection and try again.",
-
     "@wsa_installed_apps_header": {
         "description": "Heading for the PacMan installed Android apps diagnostics list"
     },
@@ -251,5 +250,11 @@
     "@wsa_installed_apps_filter_empty": {
         "description": "Shown when no app matches the package-name filter"
     },
-    "wsa_installed_apps_filter_empty": "No apps match this package filter."
+    "wsa_installed_apps_filter_empty": "No apps match this package filter.",
+    "btn_retrying_connection": "Retrying...",
+    "wsa_settings_opening": "Opening WSA Settings...",
+    "android_settings_opening": "Opening Android Settings...",
+    "wsa_settings_open_failed": "Could not open WSA Settings. Open it from Start and choose Windows Subsystem for Android Settings.",
+    "android_settings_open_failed": "Could not open Android Settings inside WSA. Start WSA and try again.",
+    "wsa_android_connect_first": "Connect PacMan to WSA to browse installed Android apps."
 }

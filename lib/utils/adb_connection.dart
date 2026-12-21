@@ -64,7 +64,7 @@ String describeAdbConnectFailure({
     caseSensitive: false,
   ).hasMatch(details)) {
     return 'The WSA ADB endpoint $endpoint refused the connection (Windows error 10061). '
-        'ADB is not listening at this address yet. This is a WSA/debugging connection issue, not a VPN error.';
+        'ADB is not listening at this address yet. This is a WSA/Android debugging connection issue.';
   }
   if (details.isEmpty) {
     return 'Could not connect to $endpoint (ADB exit code $exitCode).';

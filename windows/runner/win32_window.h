@@ -13,8 +13,8 @@
 // rendering and input handling
 class Win32Window {
  public:
-  // Broadcast when a user launches PacMan while its tray-resident manager is already running.
-  static constexpr UINT kActivateExistingManagerMessage = WM_APP + 0x50;
+  // A registered system-wide message used to activate the existing manager process.
+  static UINT GetActivateExistingManagerMessage();
 
   struct Point {
     unsigned int x;

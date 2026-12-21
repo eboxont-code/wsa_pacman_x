@@ -39,7 +39,7 @@ import 'dart:async';
 
 import 'theme.dart';
 
-const String appTitle = 'WSA Package Manager';
+const String appTitle = 'WSA PacMan';
 const String appVersion = '1.5.0';
 
 
@@ -126,6 +126,7 @@ class WSAPeriodicConnector {
   static bool _statusInitialized = false;
 
   static bool _connectionCheckInProgress = false;
+  static bool _reconnectInProgress = false;
 
   static void _checkConnectionStatus() async {
     // Timer.periodic does not wait for async callbacks. Do not overlap slow
@@ -249,10 +250,26 @@ class WSAPeriodicConnector {
   }
 
   static Future<void> reconnect() async {
-    final previousStatus = status;
-    await ADBUtils.disconnectWSA();
-    await _tryConnect();
-    if (status != previousStatus) {
+    if (_reconnectInProgress) return;
+    _reconnectInProgress = true;
+    GState.adbConnectionDiagnostic.update(
+      (_) => 'Retrying ADB connection to ${ADBUtils.deviceName}...',
+    );
+    try {
+      await ADBUtils.disconnectWSA()
+          .processTimeout(const Duration(seconds: 2));
+      await _tryConnect();
+    } catch (error, stackTrace) {
+      log("Manual ADB retry failed: $error\n$stackTrace");
+      GState.adbConnectionDiagnostic.update(
+        (_) => 'Retry failed: ${error.toString()}',
+      );
+      status = Env.WSA_INSTALLED
+          ? ConnectionStatus.OFFLINE
+          : ConnectionStatus.DISCONNECTED;
+    } finally {
+      _reconnectInProgress = false;
+      // Always notify listeners, even when the result remains Offline.
       GState.connectionStatus.$ = status.statusAlert;
     }
   }

@@ -121,7 +121,7 @@ class _InstalledAndroidAppsPanelState extends State<InstalledAndroidAppsPanel> {
         ),
         if (!widget.isConnected) ...[
           const SizedBox(height: 10),
-          Text(lang.wsa_vpn_connect_first),
+          Text(lang.wsa_android_connect_first),
         ],
         if (_error != null) ...[
           const SizedBox(height: 10),
