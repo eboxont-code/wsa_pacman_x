@@ -182,11 +182,7 @@ class WSAPeriodicConnector {
       if (status == ConnectionStatus.ARRESTED || status == ConnectionStatus.MISSING || status == ConnectionStatus.UNSUPPORTED) {
         lastStart = DateTime.now().millisecondsSinceEpoch;
       }
-      // Keep recovery responsive until ADB confirms a live device.
-      timer.setDuration(wsaConnectionPollInterval(
-        startupPending: shouldWaitStart,
-        connected: status == ConnectionStatus.CONNECTED,
-      ));
+
     }
 
     final prevStatus = status;
@@ -249,6 +245,12 @@ class WSAPeriodicConnector {
     // No WSA endpoint was found in the device list, so _tryConnect()
     // was already attempted in the fallback branch above.
     if (status != prevStatus) GState.connectionStatus.update((p0) => status.statusAlert);
+    // After every probe, choose the interval from the resulting state. A
+    // newly Offline/Unauthorized device must stay on the fast recovery loop.
+    timer.setDuration(wsaConnectionPollInterval(
+      startupPending: shouldWaitStart,
+      connected: status == ConnectionStatus.CONNECTED,
+    ));
     _statusInitialized = false;
     log("Connection status: ${status.name()}");
   }
