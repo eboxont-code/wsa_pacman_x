@@ -207,7 +207,7 @@ void main() {
       );
     });
 
-    test('keeps polling quickly after startup while disconnected', () {
+    test('returns to steady polling after the startup window', () {
       expect(
         isWsaStartupPending(
           startedAtMilliseconds: 100000,
@@ -216,20 +216,7 @@ void main() {
         isFalse,
       );
       expect(
-        wsaConnectionPollInterval(
-          startupPending: false,
-          connected: false,
-        ),
-        const Duration(seconds: 1),
-      );
-    });
-
-    test('backs off only after a connected device is confirmed', () {
-      expect(
-        wsaConnectionPollInterval(
-          startupPending: false,
-          connected: true,
-        ),
+        wsaConnectionPollInterval(startupPending: false),
         const Duration(seconds: 5),
       );
     });

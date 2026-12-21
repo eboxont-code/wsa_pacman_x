@@ -173,7 +173,8 @@ class _ScreenWSAState extends State<ScreenWSA> {
               ),
               isLong: true,
               severity: connectionStatus.severity,
-              action: connectionStatus.type == ConnectionStatus.OFFLINE
+              action: connectionStatus.type == ConnectionStatus.OFFLINE ||
+                      connectionStatus.type == ConnectionStatus.STARTING
                   ? Wrap(spacing: 10.0, children: [
                       Button(
                         onPressed: _openingWsaSettings ? null : _openWsaSettings,
@@ -197,16 +198,7 @@ class _ScreenWSAState extends State<ScreenWSA> {
                             : lang.btn_retry_connection),
                       ),
                     ])
-                  : connectionStatus.type == ConnectionStatus.STARTING
-                      ? Button(
-                          onPressed: _retryingConnection
-                              ? null
-                              : _retryConnection,
-                          child: Text(_retryingConnection
-                              ? lang.btn_retrying_connection
-                              : lang.btn_retry_connection),
-                        )
-                      : null,
+                  : null,
             )
           ),
           const SizedBox(height: 20),

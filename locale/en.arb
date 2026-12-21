@@ -17,7 +17,7 @@
     "btn_open_wsa_settings": "Open WSA Settings",
     "btn_open_android_settings": "Open Android Settings",
     "btn_retry_connection": "Retry connection",
-    "offline_developer_mode_help": "Check both debugging switches:\n1. In WSA Settings > Advanced settings, turn Developer mode on.\n2. Open Android Settings inside WSA > System > Developer options and turn USB debugging on. If Developer options is missing, open About device and tap Build number seven times.\n\nPacMan automatically checks the WSA connection every second while disconnected. Return here after enabling debugging; it should connect as soon as Android's ADB listener is ready. Press Retry connection to check immediately. Approve the Android USB debugging prompt if it appears.\n\nIf USB debugging was already on but the endpoint still refuses connections, turn USB debugging off and back on once to restart Android's debugging listener, then retry. PacMan will not change this security setting for you.\n\nIf it still cannot connect, compare the IP address and port shown in WSA Settings with the endpoint in the ADB error.",
+    "offline_developer_mode_help": "Two Android debugging switches may be required:\\n1. Open WSA Settings, choose Advanced settings, and turn Developer mode on.\\n2. Open Android Settings inside WSA, then go to System > Developer options and turn USB debugging on. If Developer options is missing, open About device and tap Build number seven times.\\n3. Return to PacMan and press Retry connection. When Android shows the USB debugging authorization prompt, allow this PC. Choose Always allow only if this is your trusted PC.\\n\\nPacMan will not silently change these security settings. If both are already enabled, compare the IP address and port shown in WSA Settings with the endpoint in the connection error; it may have changed.",
     "btn_switch_on": "On",
     "btn_switch_off": "Off",
     "@status_subtext_winver_10": {
@@ -44,7 +44,7 @@
     "status_unknown": "Connecting",
     "status_unknown_desc": "Waiting for a WSA connection to be established...",
     "status_starting": "Starting",
-    "status_starting_desc": "WSA is starting. PacMan will keep checking for the Android debugging endpoint and connect automatically when it becomes available.",
+    "status_starting_desc": "WSA is starting. PacMan will retry the ADB connection automatically for up to one minute.",
     "status_arrested": "Arrested",
     "status_arrested_desc": "WSA is turned off",
     "status_offline": "Offline",
