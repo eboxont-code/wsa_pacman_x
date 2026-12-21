@@ -197,7 +197,16 @@ class _ScreenWSAState extends State<ScreenWSA> {
                             : lang.btn_retry_connection),
                       ),
                     ])
-                  : null,
+                  : connectionStatus.type == ConnectionStatus.STARTING
+                      ? Button(
+                          onPressed: _retryingConnection
+                              ? null
+                              : _retryConnection,
+                          child: Text(_retryingConnection
+                              ? lang.btn_retrying_connection
+                              : lang.btn_retry_connection),
+                        )
+                      : null,
             )
           ),
           const SizedBox(height: 20),

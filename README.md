@@ -45,7 +45,7 @@ The runtime helper currently documents a minimum of 8 GB RAM, NTFS on the Window
 
 The repository's Windows workflow produces two build artifacts:
 
-- `WSA-pacman-universal-v1.5.1-installer.exe` — Windows installer.
+- `WSA-pacman-universal-v1.5.2-installer.exe` — Windows installer.
 - `WSA-PacMan-portable-universal.zip` — portable package.
 
 Open [GitHub Actions — Build WSA PacMan for Windows](https://github.com/eboxont-code/wsa_pacman_x/actions/workflows/build-windows.yml), select the latest successful run, and download the artifacts. Workflow artifacts are temporary and retained for 14 days; they are build outputs, not permanent GitHub Releases.
