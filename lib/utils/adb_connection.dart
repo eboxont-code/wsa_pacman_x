@@ -188,5 +188,13 @@ bool isWsaStartupPending({
       wsaStartupRetryWindow.inMilliseconds;
 }
 
-Duration wsaConnectionPollInterval({required bool startupPending}) =>
-    startupPending ? wsaStartupPollInterval : wsaSteadyPollInterval;
+/// Keep probing every second until WSA is actually reachable. Enabling the
+/// Windows or Android debugging switch can happen after the startup window,
+/// so disconnected states must never fall back to slow background polling.
+Duration wsaConnectionPollInterval({
+  required bool startupPending,
+  bool connected = false,
+}) {
+  if (startupPending || !connected) return wsaStartupPollInterval;
+  return wsaSteadyPollInterval;
+}

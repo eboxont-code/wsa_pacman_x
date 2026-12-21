@@ -40,7 +40,7 @@ import 'dart:async';
 import 'theme.dart';
 
 const String appTitle = 'WSA PacMan';
-const String appVersion = '1.5.1';
+const String appVersion = '1.5.2';
 
 
 class WSAStatusAlert {
@@ -182,7 +182,7 @@ class WSAPeriodicConnector {
       if (status == ConnectionStatus.ARRESTED || status == ConnectionStatus.MISSING || status == ConnectionStatus.UNSUPPORTED) {
         lastStart = DateTime.now().millisecondsSinceEpoch;
       }
-      timer.setDuration(wsaConnectionPollInterval(startupPending: shouldWaitStart));
+
     }
 
     final prevStatus = status;
@@ -245,6 +245,12 @@ class WSAPeriodicConnector {
     // No WSA endpoint was found in the device list, so _tryConnect()
     // was already attempted in the fallback branch above.
     if (status != prevStatus) GState.connectionStatus.update((p0) => status.statusAlert);
+    // After every probe, choose the interval from the resulting state. A
+    // newly Offline/Unauthorized device must stay on the fast recovery loop.
+    timer.setDuration(wsaConnectionPollInterval(
+      startupPending: shouldWaitStart,
+      connected: status == ConnectionStatus.CONNECTED,
+    ));
     _statusInitialized = false;
     log("Connection status: ${status.name()}");
   }
@@ -269,6 +275,10 @@ class WSAPeriodicConnector {
           : ConnectionStatus.DISCONNECTED;
     } finally {
       _reconnectInProgress = false;
+      timer.setDuration(wsaConnectionPollInterval(
+        startupPending: shouldWaitStart,
+        connected: status == ConnectionStatus.CONNECTED,
+      ));
       // Always notify listeners, even when the result remains Offline.
       GState.connectionStatus.$ = status.statusAlert;
     }
@@ -310,6 +320,9 @@ class WSAPeriodicConnector {
               ? ConnectionStatus.STARTING
               : ConnectionStatus.OFFLINE
           : ConnectionStatus.DISCONNECTED;
+      // Keep probing while Offline so enabling Developer mode or USB
+      // debugging is detected without restarting PacMan.
+      timer.setDuration(wsaStartupPollInterval);
     } else if (outcome == AdbConnectOutcome.unauthorized) {
       GState.adbConnectionDiagnostic.update((_) => describeAdbConnectFailure(
         endpoint: ADBUtils.deviceName,
@@ -318,6 +331,7 @@ class WSAPeriodicConnector {
         stderr: stderr,
       ));
       status = ConnectionStatus.UNAUTHORIZED;
+      timer.setDuration(wsaStartupPollInterval);
     } else {
       GState.adbConnectionDiagnostic.update((_) => "");
       status = ConnectionStatus.CONNECTED;
