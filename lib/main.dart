@@ -40,7 +40,7 @@ import 'dart:async';
 import 'theme.dart';
 
 const String appTitle = 'WSA PacMan';
-const String appVersion = '1.5.0';
+const String appVersion = '1.5.1';
 
 
 class WSAStatusAlert {
